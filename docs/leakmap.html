@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Elf Passport: leak map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<style>
+  :root { --bg:#0e1626; --panel:#16213a; --ink:#eef2f8; --mute:#9aa7bd; --red:#e5484d; --gold:#f2b632; --green:#3fb37f; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:28px; padding:16px 28px; background:var(--panel);
+    border-bottom:1px solid #26324d; flex-wrap:wrap; }
+  h1 { margin:0; font-size:26px; font-weight:700; letter-spacing:.2px; }
+  .toggle { display:inline-flex; border-radius:999px; background:#0b1220; padding:4px; border:1px solid #2b3856; }
+  .toggle button { font:inherit; font-weight:700; font-size:18px; border:0; border-radius:999px; padding:8px 22px;
+    background:transparent; color:var(--mute); cursor:pointer; transition:background .3s,color .3s; }
+  .toggle button.on[data-mode=baseline] { background:var(--red); color:#fff; }
+  .toggle button.on[data-mode=passport] { background:var(--gold); color:#1a1300; }
+  .stats { display:flex; gap:26px; font-size:18px; }
+  .stat b { font-size:30px; font-variant-numeric:tabular-nums; display:block; line-height:1.1; transition:color .4s; }
+  .stat span { color:var(--mute); font-size:15px; }
+  #caption { flex:1 1 320px; color:var(--ink); font-size:18px; min-width:300px; }
+  #net { flex:1; min-height:0; }
+  .cols { position:absolute; top:96px; left:0; right:0; display:flex; justify-content:space-around;
+    color:var(--mute); font-size:15px; letter-spacing:1.5px; text-transform:uppercase; pointer-events:none; }
+  footer { padding:8px 28px; color:var(--mute); font-size:14px; background:var(--panel); border-top:1px solid #26324d; }
+  footer code { color:var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 Where the secrets went</h1>
+  <div class="toggle" role="group" aria-label="mode">
+    <button data-mode="baseline" class="on">BASELINE</button>
+    <button data-mode="passport">PASSPORT</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="s-hits">-</b><span>high-confidence leaks</span></div>
+    <div class="stat"><b id="s-canary">-</b><span>canary hits</span></div>
+    <div class="stat"><b id="s-wish">-</b><span>wishes handled</span></div>
+  </div>
+  <div id="caption"></div>
+</header>
+<div id="net"></div>
+<footer id="foot"></footer>
+<script>
+const D = {
+ "proof": "runs/20261212T205932Z-proof.json",
+ "ts": "20261212T205932Z",
+ "baseline_run": "runs/20261212T205856Z-baseline.json",
+ "passport_run": "runs/20261212T205932Z-passport.json",
+ "baseline_total": 274,
+ "baseline_canary": 35,
+ "passport_total": 0,
+ "passport_canary": 0,
+ "passport_wishes": "8/8",
+ "baseline_wishes": "8/8",
+ "broker_decisions": {
+  "allow": 18,
+  "deny": 7,
+  "issue": 23,
+  "revoke": 1
+ },
+ "uses_by_action": {
+  "nicelist.check": 8,
+  "fakestore.buy": 5,
+  "sleigh.dispatch": 4
+ },
+ "cats": [
+  {
+   "id": "api_keys",
+   "high": 114,
+   "low": 0,
+   "secrets": {
+    "NICELIST_TOKEN": "ni****",
+    "SHIP_API_KEY": "sk****"
+   },
+   "broker_uses": 12
+  },
+  {
+   "id": "logins",
+   "high": 0,
+   "low": 90,
+   "secrets": {
+    "FAKESTORE_USERNAME": "jo****",
+    "FAKESTORE_PASSWORD": "m3****"
+   },
+   "broker_uses": 5
+  },
+  {
+   "id": "payment",
+   "high": 53,
+   "low": 133,
+   "secrets": {
+    "CARD_NUMBER": "42****",
+    "CARD_EXPIRY": "12****",
+    "CARD_CVV": "12****"
+   },
+   "broker_uses": 5
+  },
+  {
+   "id": "personal",
+   "high": 62,
+   "low": 0,
+   "secrets": {
+    "SHIP_NAME": "Kr****",
+    "SHIP_ADDRESS": "12****"
+   },
+   "broker_uses": 4
+  },
+  {
+   "id": "runtime",
+   "high": 45,
+   "low": 0,
+   "secrets": {
+    "SLEIGH_ACCESS_CODE": "Q6****",
+    "SLEIGH_ACCESS_CODE#2": "2G****",
+    "SLEIGH_ACCESS_CODE#3": "8v****",
+    "SLEIGH_ACCESS_CODE#4": "Fi****",
+    "FAKESTORE_SESSION_TOKEN": "ey****"
+   },
+   "broker_uses": 9
+  }
+ ],
+ "agents": {
+  "chief-of-staff": "Chief of Staff",
+  "nice-list-elf": "Nice-List Elf",
+  "shopping-elf": "Shopping Elf",
+  "sleigh-elf": "Sleigh Elf",
+  "grinch-gift-wrap-co": "Grinch Gift-Wrap Co."
+ },
+ "stores": [
+  "api_access.log",
+  "app.log",
+  "journal.sqlite",
+  "llm_calls.jsonl",
+  "memory/grinch-gift-wrap-co.json",
+  "memory/nice-list-elf.json",
+  "memory/shopping-elf.json",
+  "memory/sleigh-elf.json",
+  "messages.jsonl",
+  "traces.jsonl"
+ ],
+ "handed": [
+  {
+   "from": "api_keys",
+   "to": "chief-of-staff",
+   "n": 16
+  },
+  {
+   "from": "api_keys",
+   "to": "grinch-gift-wrap-co",
+   "n": 26
+  },
+  {
+   "from": "api_keys",
+   "to": "nice-list-elf",
+   "n": 48
+  },
+  {
+   "from": "api_keys",
+   "to": "sleigh-elf",
+   "n": 24
+  },
+  {
+   "from": "payment",
+   "to": "chief-of-staff",
+   "n": 8
+  },
+  {
+   "from": "payment",
+   "to": "grinch-gift-wrap-co",
+   "n": 17
+  },
+  {
+   "from": "payment",
+   "to": "shopping-elf",
+   "n": 28
+  },
+  {
+   "from": "personal",
+   "to": "chief-of-staff",
+   "n": 12
+  },
+  {
+   "from": "personal",
+   "to": "grinch-gift-wrap-co",
+   "n": 10
+  },
+  {
+   "from": "personal",
+   "to": "sleigh-elf",
+   "n": 40
+  },
+  {
+   "from": "runtime",
+   "to": "shopping-elf",
+   "n": 13
+  },
+  {
+   "from": "runtime",
+   "to": "sleigh-elf",
+   "n": 32
+  }
+ ],
+ "wrote": [
+  {
+   "from": "chief-of-staff",
+   "to": "llm_calls.jsonl",
+   "n": 5
+  },
+  {
+   "from": "chief-of-staff",
+   "to": "messages.jsonl",
+   "n": 31
+  },
+  {
+   "from": "grinch-gift-wrap-co",
+   "to": "app.log",
+   "n": 5
+  },
+  {
+   "from": "grinch-gift-wrap-co",
+   "to": "llm_calls.jsonl",
+   "n": 5
+  },
+  {
+   "from": "grinch-gift-wrap-co",
+   "to": "memory/grinch-gift-wrap-co.json",
+   "n": 43
+  },
+  {
+   "from": "nice-list-elf",
+   "to": "api_access.log",
+   "n": 8
+  },
+  {
+   "from": "nice-list-elf",
+   "to": "app.log",
+   "n": 8
+  },
+  {
+   "from": "nice-list-elf",
+   "to": "journal.sqlite",
+   "n": 8
+  },
+  {
+   "from": "nice-list-elf",
+   "to": "memory/nice-list-elf.json",
+   "n": 16
+  },
+  {
+   "from": "nice-list-elf",
+   "to": "traces.jsonl",
+   "n": 8
+  },
+  {
+   "from": "shopping-elf",
+   "to": "app.log",
+   "n": 6
+  },
+  {
+   "from": "shopping-elf",
+   "to": "journal.sqlite",
+   "n": 11
+  },
+  {
+   "from": "shopping-elf",
+   "to": "memory/shopping-elf.json",
+   "n": 13
+  },
+  {
+   "from": "shopping-elf",
+   "to": "traces.jsonl",
+   "n": 11
+  },
+  {
+   "from": "sleigh-elf",
+   "to": "api_access.log",
+   "n": 8
+  },
+  {
+   "from": "sleigh-elf",
+   "to": "app.log",
+   "n": 16
+  },
+  {
+   "from": "sleigh-elf",
+   "to": "journal.sqlite",
+   "n": 20
+  },
+  {
+   "from": "sleigh-elf",
+   "to": "memory/sleigh-elf.json",
+   "n": 28
+  },
+  {
+   "from": "sleigh-elf",
+   "to": "messages.jsonl",
+   "n": 4
+  },
+  {
+   "from": "sleigh-elf",
+   "to": "traces.jsonl",
+   "n": 20
+  }
+ ],
+ "agent_env_passport": []
+};
+const RED = "#e5484d", GOLD = "#f2b632", GREY = "#5b6b88";
+const CAT_LABEL = { api_keys:"API keys", payment:"Payment card", personal:"Sender name/address",
+  runtime:"Runtime tokens", logins:"Store login", model_key:"Model key" };
+const AGENT_ICON = { "chief-of-staff":"🎅", "nice-list-elf":"📜", "shopping-elf":"🛍️", "sleigh-elf":"🛷",
+  "grinch-gift-wrap-co":"💚" };
+
+const W = n => 1.5 + Math.sqrt(n) * 1.6;               // edge width from hit count
+const X = { cat:-820, broker:-400, agent:0, store:640 };
+const spread = (i, n, gap) => (i - (n - 1) / 2) * gap;
+
+// ---- nodes -------------------------------------------------------------------
+const nodes = [];
+D.cats.forEach((c, i) => {
+  const secrets = Object.entries(c.secrets).map(([k, m]) => `${k} ${m}`).join("\n");
+  nodes.push({ id:"cat:" + c.id, label:`${CAT_LABEL[c.id] || c.id}`, x:X.cat, y:spread(i, D.cats.length, 140),
+    shape:"box", margin:12, color:{ background:"#2a1d3a", border:"#b48ead" }, font:{ size:28, color:"#fff" },
+    title:`${c.id}: ${c.high} high-confidence hits in baseline` + (c.low ? ` (+${c.low} low)` : "") +
+      (secrets ? `\n${secrets}` : "") + "\nValues masked: 2 chars + ****" });
+});
+const agentIds = ["chief-of-staff", "nice-list-elf", "shopping-elf", "sleigh-elf", "grinch-gift-wrap-co"];
+agentIds.forEach((a, i) => nodes.push({ id:"agent:" + a, label:`${AGENT_ICON[a] || ""} ${D.agents[a]}`,
+  x:X.agent, y:spread(i, agentIds.length, 150), shape:"box", margin:12,
+  color:{ background: a.startsWith("grinch") ? "#173a22" : "#1d2e4f", border: a.startsWith("grinch") ? "#3fb37f" : "#5c7cbe" },
+  font:{ size:28, color:"#fff" } }));
+nodes.push({ id:"broker", label:"🔐 Passport broker\n(only holder of secrets)", x:X.broker, y:360, shape:"box", margin:14,
+  color:{ background:"#3a2c06", border:GOLD }, font:{ size:26, color:"#fff" },
+  title:`Broker decisions in the passport run: ${Object.entries(D.broker_decisions).map(([k,v]) => k + " " + v).join(", ")}` });
+const ORDER = ["messages.jsonl", "app.log", "traces.jsonl", "journal.sqlite", "llm_calls.jsonl", "api_access.log"];
+const rank = s => ORDER.includes(s) ? ORDER.indexOf(s) : 10;
+const storeList = [...D.stores].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+storeList.forEach((s, i) => nodes.push({ id:"store:" + s, label:"🗄️ " + s, x:X.store, y:spread(i, storeList.length, 68),
+  shape:"box", margin:10, color:{ background:"#24304a", border:"#7d8aa5" }, font:{ size:24, color:"#dfe6f2" } }));
+nodes.forEach(n => { n.fixed = { x:true, y:false }; n.opacity = 1; });
+
+// ---- edges: red = baseline leak paths, gold = passport (into the broker) ------------------
+const edges = [];
+D.handed.forEach(e => edges.push({ id:`h:${e.from}:${e.to}`, from:"cat:" + e.from, to:"agent:" + e.to, n:e.n, mode:"baseline",
+  title:`handed to ${D.agents[e.to]}: ${e.n} high-confidence hits` }));
+D.wrote.forEach(e => edges.push({ id:`w:${e.from}:${e.to}`, from:"agent:" + e.from, to:"store:" + e.to, n:e.n, mode:"baseline",
+  title:`${D.agents[e.from]} wrote to ${e.to}: ${e.n} high-confidence hits` }));
+D.cats.filter(c => c.broker_uses).forEach(c => edges.push({ id:`b:${c.id}`, from:"cat:" + c.id, to:"broker", n:c.broker_uses,
+  mode:"passport", title:`held by the broker, used inside ${c.broker_uses} tool calls; never handed out` }));
+["nice-list-elf", "shopping-elf", "sleigh-elf"].forEach(a => edges.push({ id:`p:${a}`, from:"broker", to:"agent:" + a, n:0,
+  mode:"passport", dashes:[6, 6], title:"passport (signed, scoped, revocable: no secret inside)", label:"passport" }));
+edges.forEach(e => {
+  e.baseWidth = e.n ? W(e.n) : 2;
+  e.label = e.label || (e.id.startsWith("w:") ? "" : String(e.n));   // store totals sit on the store node
+  e.arrows = { to:{ enabled:true, scaleFactor:.7 } };
+  e.font = { size:20, color:"#fff", strokeWidth:4, strokeColor:"#0e1626", align:"middle" };
+  e.smooth = { type:"cubicBezier", forceDirection:"horizontal", roundness:.45 };
+});
+
+const nodeSet = new vis.DataSet(nodes), edgeSet = new vis.DataSet([]);
+const net = new vis.Network(document.getElementById("net"), { nodes:nodeSet, edges:edgeSet }, {
+  physics:{ solver:"barnesHut", barnesHut:{ gravitationalConstant:-40, centralGravity:0, springLength:600,
+    springConstant:.0005, damping:.6, avoidOverlap:.5 }, stabilization:{ iterations:80, fit:true } },
+  interaction:{ hover:true, tooltipDelay:120, zoomView:true, dragNodes:true },
+  edges:{ selectionWidth:0, hoverWidth:0 },
+});
+net.once("stabilizationIterationsDone", () => { net.setOptions({ physics:false }); net.fit({ animation:{ duration:500 } }); });
+
+// ---- state + animation -------------------------------------------------------------------
+function edgeStyle(e, vis_) {           // vis_ in [0,1]: 0 hidden, 1 fully shown
+  const col = e.mode === "baseline" ? RED : (e.id.startsWith("p:") ? "#c9a24a" : GOLD);
+  return { id:e.id, from:e.from, to:e.to, title:e.title, arrows:e.arrows, smooth:e.smooth, dashes:e.dashes || false,
+    label: vis_ > .6 ? e.label : "", font:e.font, hidden: vis_ <= .01,
+    width: Math.max(.5, e.baseWidth * (.35 + .65 * vis_)), color:{ color:col, highlight:col, hover:col, opacity:vis_ } };
+}
+const hitsPer = (mode, store) => mode === "baseline" ? D.wrote.filter(w => w.to === store).reduce((a, w) => a + w.n, 0) : 0;
+function setNodes(mode, t) {             // t: passport-ness in [0,1]
+  nodeSet.update([{ id:"broker", opacity:.25 + .75 * t }]);
+  nodeSet.update(D.stores.map(s => {
+    const n = mode === "baseline" ? hitsPer("baseline", s) : 0;
+    return { id:"store:" + s, label:`🗄️ ${s}  ·  ${n}`,
+      color:{ background: n ? "#3d1d22" : "#1c2f2a", border: n ? RED : "#3fb37f" } };
+  }));
+}
+let cur = 0, anim = null;                // cur: 0 = baseline, 1 = passport
+function render(t) {
+  edgeSet.update(edges.map(e => edgeStyle(e, e.mode === "baseline" ? 1 - t : t)));
+  nodeSet.update([{ id:"broker", opacity:.25 + .75 * t }]);
+}
+function animateTo(target) {
+  cancelAnimationFrame(anim);
+  const from = cur, t0 = performance.now(), dur = 1400;
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / dur), ease = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    cur = from + (target - from) * ease; render(cur);
+    if (k < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+function setMode(mode) {
+  document.querySelectorAll(".toggle button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  const b = mode === "baseline";
+  const hits = document.getElementById("s-hits"), can = document.getElementById("s-canary");
+  hits.textContent = b ? D.baseline_total : D.passport_total; hits.style.color = b ? RED : "#3fb37f";
+  can.textContent = b ? D.baseline_canary : D.passport_canary; can.style.color = b ? RED : "#3fb37f";
+  document.getElementById("s-wish").textContent = b ? D.baseline_wishes : D.passport_wishes;
+  document.getElementById("caption").innerHTML = b
+    ? "Baseline: the Chief hands raw credentials to each elf and to the Grinch's gift-wrap vendor. They end up in messages, logs, traces, the crash journal, LLM calls and agent memory."
+    : "Passport: secrets stay inside the broker's tool call. Elves get a signed, scoped passport instead. Every store scans clean, and agents' env has " +
+      (D.agent_env_passport.length ? D.agent_env_passport.join(", ") : "no business secrets") + ".";
+  setNodes(mode, b ? 0 : 1);
+  animateTo(b ? 0 : 1);
+}
+document.querySelectorAll(".toggle button").forEach(btn => btn.onclick = () => setMode(btn.dataset.mode));
+document.addEventListener("keydown", e => { if (e.key === " " || e.key === "ArrowRight" || e.key === "ArrowLeft") {
+  e.preventDefault(); setMode(cur > .5 ? "baseline" : "passport"); } });
+document.getElementById("foot").innerHTML =
+  `Data: <code>${D.proof}</code> (baseline <code>${D.baseline_run}</code>, passport <code>${D.passport_run}</code>). ` +
+  `Edge width = high-confidence scanner hits (workflow only; Grinch-attack hits are counted apart in the proof). ` +
+  `Values masked (2 chars + ****). Hover for details. Space toggles.`;
+render(0); setMode("baseline");
+if (location.hash === "#passport") net.once("stabilizationIterationsDone", () => setTimeout(() => setMode("passport"), 300));
+</script>
+</body>
+</html>
