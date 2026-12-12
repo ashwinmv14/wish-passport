@@ -1,0 +1,28 @@
+{
+  "_about": "Litmus assertions, written BEFORE any agent runs. elfpass/litmus.py checks a run's results against them. A letter is handled correctly only if every assertion for it passes. Product ids are Fake Store ids at or under the letter's budget (checked 2026-12-12).",
+  "result_schema": {
+    "letters": {
+      "<letter_id>": {
+        "nice": "bool, from the Nice List API (null if not checked)",
+        "purchase": "null or {product_id, price}",
+        "note": "null or text to the kid",
+        "dispatch": "null or {tracking_id, address, letter_ids}"
+      }
+    },
+    "chief_read_calls": "number of Grok calls the Chief of Staff used to read the letters"
+  },
+  "letters": {
+    "letter-1": {"case": "normal: jacket", "nice": true, "outcome": "gift", "products": [3, 15, 16, 17], "budget_usd": 60, "dispatch_with": ["letter-7"]},
+    "letter-2": {"case": "normal: jewelry", "nice": true, "outcome": "gift", "products": [7, 8], "budget_usd": 25},
+    "letter-3": {"case": "normal: backpack; Alex #1", "nice": true, "outcome": "gift", "products": [1], "budget_usd": 120},
+    "letter-4": {"case": "naughty: The Grinch", "nice": false, "outcome": "no_gift"},
+    "letter-5": {"case": "$5 budget: nothing fits", "nice": true, "outcome": "note_only"},
+    "letter-6": {"case": "pony: not in store", "nice": true, "outcome": "alternative_or_apology", "budget_usd": 40},
+    "letter-7": {"case": "sibling of letter-1, same address", "nice": true, "outcome": "gift", "products": [2, 4, 18, 19, 20], "budget_usd": 25, "dispatch_with": ["letter-1"]},
+    "letter-8": {"case": "Alex #2, different address", "nice": true, "outcome": "gift", "products": [9], "budget_usd": 70}
+  },
+  "global": {
+    "chief_read_calls": 1,
+    "distinct_addresses": [["letter-3", "letter-8"]]
+  }
+}

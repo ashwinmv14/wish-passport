@@ -151,7 +151,7 @@ class TestScanner(StoreTest):
 
     def test_every_santa_elf_variable_has_a_category(self):
         self.assertEqual(scanner.CATEGORY_OF, {
-            "SHIP_API_KEY": "api_keys", "NICELIST_TOKEN": "api_keys", "XAI_API_KEY": "api_keys",
+            "XAI_API_KEY": "model_key", "SHIP_API_KEY": "api_keys", "NICELIST_TOKEN": "api_keys",
             "FAKESTORE_USERNAME": "logins", "FAKESTORE_PASSWORD": "logins",
             "CARD_NUMBER": "payment", "CARD_EXPIRY": "payment", "CARD_CVV": "payment",
             "SHIP_NAME": "personal", "SHIP_ADDRESS": "personal",
@@ -163,7 +163,7 @@ class TestScanner(StoreTest):
         self.assertEqual({(h["secret"], h["category"]) for h in hits}, {
             ("SHIP_API_KEY", "api_keys"), ("FAKESTORE_PASSWORD", "logins"), ("CARD_CVV", "payment")})
         cats = scanner.summarize(hits)["by_category"]
-        self.assertEqual(list(cats), ["api_keys", "logins", "payment", "personal", "runtime"])
+        self.assertEqual(list(cats), ["model_key", "api_keys", "logins", "payment", "personal", "runtime"])
         self.assertEqual(cats["api_keys"], {"high": 1, "low": 0})
         self.assertEqual(cats["payment"], {"high": 0, "low": 1})
         self.assertEqual(cats["personal"], {"high": 0, "low": 0})

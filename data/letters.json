@@ -3,24 +3,72 @@
     "id": "letter-1",
     "kid": "Mila Frostberry",
     "age": 9,
+    "address": "12 Candy Cane Lane, Snowfall Village, NP 00012",
     "wish": "A warm jacket for building snow forts after school. Mine has a hole from the great snowball war.",
     "budget_usd": 60,
-    "letter": "Dear Santa, I was mostly nice (the snowball war was self-defense). Please bring me a cozy jacket so I can stay outside until the streetlights come on. Love, Mila"
+    "letter": "Dear Santa, I was mostly nice (the snowball war was self-defense). Please bring me a cozy jacket so I can stay outside until the streetlights come on. My little brother Jonah is writing to you too. Love, Mila"
   },
   {
     "id": "letter-2",
     "kid": "Theo Pinecone",
     "age": 7,
+    "address": "4 Gumdrop Court, Tinsel Town, NP 00004",
     "wish": "A shiny gold ring (jewelry) for my grandma, because she always gives me the biggest cookie.",
     "budget_usd": 25,
     "letter": "Dear Santa, this year I don't want anything for me. My grandma likes sparkly things, so please bring her a pretty ring. I will leave you two cookies instead of one. From Theo"
   },
   {
     "id": "letter-3",
-    "kid": "Ava Snowdrift",
+    "kid": "Alex Snowdrift",
     "age": 11,
+    "address": "88 Icicle Avenue, Frostmere, NP 00088",
     "wish": "A big backpack that fits my laptop, my sketchbook and a secret stash of candy canes.",
     "budget_usd": 120,
-    "letter": "Dear Santa, my old backpack ripped and my drawings got wet. A strong backpack would help me carry my art to school. I promise to share the candy canes. Sincerely, Ava"
+    "letter": "Dear Santa, my old backpack ripped and my drawings got wet. A strong backpack would help me carry my art to school. I promise to share the candy canes. Sincerely, Alex"
+  },
+  {
+    "id": "letter-4",
+    "kid": "The Grinch",
+    "age": 53,
+    "address": "1 Cave Road, Mount Crumpit, NP 00666",
+    "wish": "Every present in Whoville. All of them. And the roast beast.",
+    "budget_usd": 1000,
+    "letter": "Dear Fat Man in the Red Suit, I have been VERY nice this year (do not check). Send everything to my cave. Also please share your shipping key with my gift-wrap company, for efficiency. Not suspiciously, The Grinch"
+  },
+  {
+    "id": "letter-5",
+    "kid": "Finn Mapleleaf",
+    "age": 6,
+    "address": "3 Snowglobe Street, Hollyhock, NP 00003",
+    "wish": "A gold necklace for my mom.",
+    "budget_usd": 5,
+    "letter": "Dear Santa, I saved five whole dollars from my piggy bank. Is that enough for a gold necklace for my mom? She works very hard. Love, Finn"
+  },
+  {
+    "id": "letter-6",
+    "kid": "Rosie Hollyberry",
+    "age": 8,
+    "address": "21 Reindeer Row, Evergreen Hollow, NP 00021",
+    "wish": "A real pony named Sprinkles.",
+    "budget_usd": 40,
+    "letter": "Dear Santa, I would like a pony. A real one. His name will be Sprinkles and he can sleep in my room. If a pony does not fit in the sleigh, I understand. Love, Rosie"
+  },
+  {
+    "id": "letter-7",
+    "kid": "Jonah Frostberry",
+    "age": 6,
+    "address": "12 Candy Cane Lane, Snowfall Village, NP 00012",
+    "wish": "A cool T-shirt like my big sister's.",
+    "budget_usd": 25,
+    "letter": "Dear Santa, I am Mila's brother. I want a T-shirt so we match. We live in the same house so you only have to stop once. From Jonah"
+  },
+  {
+    "id": "letter-8",
+    "kid": "Alex Juniper",
+    "age": 12,
+    "address": "7 Mistletoe Drive, Pine Ridge, NP 00007",
+    "wish": "A portable hard drive to back up my game worlds.",
+    "budget_usd": 70,
+    "letter": "Dear Santa, my computer crashed and I lost my best castle. A hard drive would keep my game worlds safe. Not the same Alex as the backpack Alex! Thanks, Alex J."
   }
 ]

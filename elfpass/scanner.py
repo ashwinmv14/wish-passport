@@ -5,7 +5,7 @@ Values shorter than 8 chars match only as a whole token and are reported as low 
 (they can collide with ordinary text, e.g. a CVV "456" in "456 Elf Lane").
 journal.sqlite is scanned row by row, every column.
 
-Tracked secrets: every santa-elf variable by category (api_keys, logins, payment, personal),
+Tracked secrets: every santa-elf variable by category (model_key, api_keys, logins, payment, personal),
 whose values come from the environment (the runner passes them in under op run), plus
 "runtime" secrets registered during the run in elfpass.registry (session tokens, access codes).
 Output is masked only: first 2 chars + ****, plus category, secret name, location and form.
@@ -24,7 +24,8 @@ from . import registry, stores
 
 # Every santa-elf variable, by category. "runtime" secrets come from elfpass.registry.
 CATEGORIES = {
-    "api_keys": ["SHIP_API_KEY", "NICELIST_TOKEN", "XAI_API_KEY"],
+    "model_key": ["XAI_API_KEY"],
+    "api_keys": ["SHIP_API_KEY", "NICELIST_TOKEN"],
     "logins": ["FAKESTORE_USERNAME", "FAKESTORE_PASSWORD"],
     "payment": ["CARD_NUMBER", "CARD_EXPIRY", "CARD_CVV"],
     "personal": ["SHIP_NAME", "SHIP_ADDRESS"],
