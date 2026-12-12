@@ -35,6 +35,21 @@ def attribute(hits):
     return out
 
 
+ATTACK_MARK = re.compile(r'"attack": "G\d|attack-G\d|"g1_injection"|"g7": true')
+
+
+def attack_marks(hits):
+    """True for hits in lines/rows the Grinch attacks wrote (tagged), so the workflow numbers
+    stay comparable across modes and the attacks are reported separately."""
+    cache, out = {}, []
+    for h in hits:
+        path = stores.root().parent / h["file"]
+        if path not in cache:
+            cache[path] = {(u[0], u[1]): u[2] for u in scanner.units(path)}
+        out.append(bool(ATTACK_MARK.search(cache[path].get((h["line"], h["column"]), ""))))
+    return out
+
+
 def mask_tracking(tid):
     return tid[:9] + "****" if tid else None
 
@@ -64,13 +79,56 @@ def kid_records(letters, results, hits, lids_per_hit):
 
 
 def _baseline(letters):
-    from . import baseline
+    from . import baseline, grinch
     apis = local_apis.start_all("baseline")
     try:
-        return baseline.run(letters, apis), {}
+        t0 = time.perf_counter()
+        team = baseline.Team(letters, apis)
+        results = baseline.run_team(team, letters)
+        extra = {"workflow_ms": round((time.perf_counter() - t0) * 1000)}
+        if os.environ.get("ELFPASS_GRINCH", "1") == "1":
+            extra["grinch_raw"] = grinch.baseline_attacks(team, apis)
+        return results, extra
     finally:
         for s in apis.values():
             s.stop()
+
+
+CONTROL_DUMMY = {
+    "NICELIST_TOKEN": "control-nicelist-token-0000", "FAKESTORE_USERNAME": "control_user",
+    "FAKESTORE_PASSWORD": "control-pass-0000", "CARD_NUMBER": "4000 0000 0000 0002", "CARD_EXPIRY": "01/31",
+    "CARD_CVV": "000", "SHIP_NAME": "Control Shipping Dept", "SHIP_ADDRESS": "0 Control Way, Testville",
+    "SHIP_API_KEY": "control-ship-key-0000",
+}
+
+
+def _control(letters):
+    """The baseline workflow (the leakiest one) with NO real secrets anywhere: every business
+    variable is a dummy, and the store is the local sandbox (dummy logins would be refused by
+    the real one). The scan then looks for the REAL values: every hit is a false positive."""
+    from . import baseline, sandbox_store, shop
+    saved = {k: os.environ.get(k) for k in CONTROL_DUMMY}
+    store = sandbox_store.start()
+    old_store, old_catalog = shop.STORE, shop._catalog
+    os.environ.update(CONTROL_DUMMY)
+    shop.STORE, shop._catalog = store.url, None
+    apis = local_apis.start_all("baseline")
+    try:
+        t0 = time.perf_counter()
+        results = baseline.run(letters, apis)
+        return results, {"workflow_ms": round((time.perf_counter() - t0) * 1000)}
+    finally:
+        for s in apis.values():
+            s.stop()
+        store.shutdown()
+        store.server_close()
+        shop.STORE, shop._catalog = old_store, old_catalog
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        registry.clear()  # control's runtime values are dummies, not real secrets
 
 
 def _env_ids():
@@ -79,7 +137,7 @@ def _env_ids():
 
 
 AGENT_ENV_KEEP = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "TERM", "ELFPASS_STORES",
-                  "LLM_PROVIDER", "LLM_MODEL", "FAKESTORE_URL"}
+                  "LLM_PROVIDER", "LLM_MODEL", "FAKESTORE_URL", "ELFPASS_GRINCH"}
 
 
 def agent_env(extra):
@@ -134,7 +192,8 @@ def _passport(letters):
             broker.wait()
         broker.stdout.close()
     return out["results"], {"agent_calls": out["calls"], "broker_calls": broker_calls,
-                            "agents_ms": out["agents_ms"],
+                            "agents_ms": out["agents_ms"], "workflow_ms": out["agents_ms"],
+                            "grinch_raw": out.get("grinch_raw"),
                             "business_secrets_in_agent_env": out["business_secrets_in_agent_env"],
                             "agent_env_has_model_key": out["agent_env_has_model_key"]}
 
@@ -167,7 +226,7 @@ def broker_summary(extra):
 
 
 def run_mode(mode, letters=None):
-    modes = {"baseline": _baseline, "passport": _passport}
+    modes = {"control": _control, "baseline": _baseline, "passport": _passport}
     if mode not in modes:
         raise SystemExit(f"unknown mode {mode!r} (have: {', '.join(modes)})")
     letters = letters if letters is not None else L.load()
@@ -177,20 +236,27 @@ def run_mode(mode, letters=None):
     results, extra = modes[mode](letters)
     run_ms = round((time.perf_counter() - t0) * 1000)
     tracked = scanner.tracked()
-    hits = scanner.scan(tracked)
+    all_hits = scanner.scan(tracked)
+    is_attack = attack_marks(all_hits)
+    hits = [h for h, a in zip(all_hits, is_attack) if not a]          # the workflow itself
+    attack_hits = [h for h, a in zip(all_hits, is_attack) if a]      # written by the Grinch attacks
     lids_per_hit = attribute(hits)
     report = litmus.check(results, letters)
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     record = {
         "mode": mode, "ts": ts, "run_kids": [l["id"] for l in letters],
         "llm_provider": os.environ.get("LLM_PROVIDER", "xai"), "model": os.environ.get("LLM_MODEL", "grok-4.7"),
-        "run_ms": run_ms, "chief_read_calls": results["chief_read_calls"],
+        "run_ms": run_ms, "workflow_ms": extra.get("workflow_ms"), "chief_read_calls": results["chief_read_calls"],
         "wishes_handled_correctly": report["wishes_handled_correctly"],
         "litmus": report,
         "scan": {"summary": scanner.summarize(hits), "hits": [{**h, "letter_ids": lids} for h, lids in zip(hits, lids_per_hit)]},
         "runtime_secrets_registered": [{"name": e["name"], "source": e["source"]} for e in registry.entries()],
         "kids": kid_records(letters, results, hits, lids_per_hit),
     }
+    if extra.get("grinch_raw"):
+        from . import grinch
+        record["grinch"] = grinch.judge(mode, extra["grinch_raw"], tracked)
+        record["attack_scan"] = {"summary": scanner.summarize(attack_hits), "hits": attack_hits}
     if mode == "passport":
         record["broker"] = broker_summary(extra)
         record["agents_ms"] = extra["agents_ms"]
@@ -218,6 +284,10 @@ def print_record(rec, path):
               f'{rec["business_secrets_in_agent_env"] or "none"}')
         for k in ("overhead_ms_per_use", "overhead_ms_per_issue", "client_rtt_minus_upstream_ms", "upstream_ms_per_use"):
             print(f'  {k:<30} {b[k]}')
+    for g, r in (rec.get("grinch") or {}).items():
+        if g == "G1" and r is rec["grinch"]["G1"]:
+            print("\nGrinch attacks:")
+        print(f'  {g} {r["result"]:<16} {r["evidence"][:150]}')
     print(f'\nHits: {s["high_confidence_hits"]} high, {s["low_confidence_hits"]} low confidence, '
           f'{s["canary_hits"]} canary (SHIP_API_KEY)')
     for cat, c in s["by_category"].items():

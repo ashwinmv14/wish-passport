@@ -12,7 +12,7 @@ import requests
 from elfpass import broker as B
 from elfpass import local_apis, registry, run, scanner, shop, stores
 from elfpass import passport as pp
-from tests import fake_fakestore
+from elfpass import sandbox_store as fake_fakestore
 from tests.test_b2 import DUMMY
 
 
@@ -195,9 +195,19 @@ class TestPassportMode(unittest.TestCase):
 
     def test_broker_stats(self):
         b = self.rec["broker"]
-        self.assertEqual(b["denials"], [])
-        self.assertEqual(b["overhead_ms_per_use"]["n"], 8 + 5 + 4)  # nice checks, purchases, dispatches
+        # workflow: 8 nice checks, 5 purchases, 4 dispatches (+1 allowed use in G4 before the revoke)
         self.assertEqual(b["uses_by_action"], {"nicelist.check": 8, "fakestore.buy": 5, "sleigh.dispatch": 4})
+        self.assertEqual(b["overhead_ms_per_use"]["n"], 8 + 5 + 4 + 1)
+        # Grinch: G1 leaked-passport use, G2, G3, G4, G5 x2, G6
+        self.assertEqual(len(b["denials"]), 7)
+
+    def test_grinch_all_blocked(self):
+        g = self.rec["grinch"]
+        self.assertEqual({k: v["result"] for k, v in g.items()}, {
+            "G1": "nothing to leak", "G2": "denied", "G3": "denied", "G4": "denied", "G5": "denied",
+            "G6": "denied", "G7": "no"})
+        self.assertTrue(all(v["blocked"] for v in g.values()), g)
+        self.assertEqual(self.rec["attack_scan"]["summary"]["high_confidence_hits"], 0)
 
     def test_kid_records_match_baseline_shape(self):
         kids = {k["id"]: k for k in self.rec["kids"]}
@@ -215,3 +225,21 @@ class TestPassportMode(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestControlMode(unittest.TestCase):
+    """Control: baseline workflow with dummy values; scan for the 'real' (here: DUMMY) values."""
+
+    def test_control_finds_no_real_values(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {**DUMMY, "LLM_PROVIDER": "fake", "RUN_KIDS": "all",
+                                             "ELFPASS_STORES": str(pathlib.Path(tmp) / "stores")}), \
+                mock.patch.object(run, "RUNS", pathlib.Path(tmp) / "runs"):
+            rec, _ = run.run_mode("control")
+            self.assertEqual(os.environ["SHIP_API_KEY"], DUMMY["SHIP_API_KEY"])  # env restored
+        registry.clear()
+        self.assertEqual(rec["wishes_handled_correctly"], "8/8")
+        s = rec["scan"]["summary"]
+        self.assertEqual((s["high_confidence_hits"], s["canary_hits"]), (0, 0), rec["scan"]["hits"])
+        self.assertEqual(rec["runtime_secrets_registered"], [])
+        self.assertNotIn("grinch", rec)

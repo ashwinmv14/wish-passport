@@ -18,7 +18,7 @@ import time
 
 import requests
 
-from . import baseline, llm, scanner, shop, stores
+from . import baseline, grinch, llm, scanner, shop, stores
 from . import letters as L
 from . import passport as pp
 from .baseline import CHIEF, GRINCH, NICE, SHOP, SLEIGH, _ids
@@ -51,10 +51,12 @@ class PassportTeam(baseline.Team):
         r = requests.post(self.broker + path, json=body, timeout=60)
         return r.status_code, r.json(), (time.perf_counter() - t0) * 1000
 
-    def issue(self, holder, action, lids, ttl_s=300, max_uses=1):
+    def issue(self, holder, action, lids, ttl_s=300, max_uses=1, exp=None):
         """Chief of Staff asks the broker for a passport. Only var names come back."""
-        code, out, _ = self.post("/issue", pp.signed(self.keys[CHIEF], {"holder": holder, "action": action,
-                                                                         "ttl_s": ttl_s, "max_uses": max_uses}))
+        req = {"holder": holder, "action": action, "ttl_s": ttl_s, "max_uses": max_uses}
+        if exp is not None:
+            req["exp"] = exp
+        code, out, _ = self.post("/issue", pp.signed(self.keys[CHIEF], req))
         if code != 200:
             raise BrokerError(f"issue denied: {out.get('error')}")
         stores.trace(CHIEF, "issue_passport", letter_ids=lids, passport=pp.summary(out))
@@ -132,8 +134,11 @@ def main():
     t0 = time.perf_counter()
     team = PassportTeam(letters, os.environ["BROKER_URL"], os.environ["BROKER_ENROLL_TOKEN"])
     results = baseline.run_team(team, letters)
+    agents_ms = round((time.perf_counter() - t0) * 1000)
+    calls = list(team.calls)  # workflow calls only (overhead stats)
+    grinch_raw = grinch.passport_attacks(team) if os.environ.get("ELFPASS_GRINCH", "1") == "1" else None
     out_path.write_text(json.dumps({
-        "results": results, "calls": team.calls, "agents_ms": round((time.perf_counter() - t0) * 1000),
+        "results": results, "calls": calls, "agents_ms": agents_ms, "grinch_raw": grinch_raw,
         "business_secrets_in_agent_env": present,
         "agent_env_has_model_key": bool(os.environ.get("XAI_API_KEY")),
     }))

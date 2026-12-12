@@ -1,10 +1,11 @@
-"""A tiny local stand-in for fakestoreapi.com (catalog snapshot, login, carts) for offline tests."""
+"""A tiny local stand-in for fakestoreapi.com (catalog snapshot, login, carts).
+Used by the control run (dummy credentials would be refused by the real store) and by tests."""
 import json
 import pathlib
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PRODUCTS = json.loads((pathlib.Path(__file__).parent / "fakestore_products.json").read_text())
+PRODUCTS = json.loads((pathlib.Path(__file__).parent / "data" / "fakestore_products.json").read_text())
 SESSION = "eyJhbGciOiJIUzI1NiJ9.dummy-session-token.sig"
 
 
