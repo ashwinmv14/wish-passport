@@ -3,7 +3,7 @@ OP_ACCOUNT ?= my.1password.com
 SANTA_ELF := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['santa_elf'])")
 ELF_BRAINS := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['elf_brains'])")
 
-.PHONY: setup test scan apis baseline passport proof
+.PHONY: setup test scan apis baseline passport proof demo
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
@@ -23,6 +23,10 @@ passport:
 # The proof: control -> baseline -> passport + Grinch attacks, inside ONE outer op run.
 proof:
 	op run --account $(OP_ACCOUNT) --environment $(SANTA_ELF) -- $(PY) -m elfpass.proof
+
+# Live stage demo: passport mode, 3 kids + the Grinch, attacks G2/G5/G6 (< 45 s).
+demo:
+	op run --account $(OP_ACCOUNT) --environment $(SANTA_ELF) -- $(PY) -m elfpass.demo
 
 # Scan stores/ for secrets; needs the values in the environment.
 scan:

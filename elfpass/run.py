@@ -137,7 +137,8 @@ def _env_ids():
 
 
 AGENT_ENV_KEEP = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "TERM", "ELFPASS_STORES",
-                  "LLM_PROVIDER", "LLM_MODEL", "FAKESTORE_URL", "ELFPASS_GRINCH"}
+                  "LLM_PROVIDER", "LLM_MODEL", "FAKESTORE_URL", "ELFPASS_GRINCH",
+                  "ELFPASS_GRINCH_ONLY", "ELFPASS_LIVE"}
 
 
 def agent_env(extra):

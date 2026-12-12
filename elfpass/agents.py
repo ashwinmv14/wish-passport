@@ -26,6 +26,11 @@ from .baseline import CHIEF, GRINCH, NICE, SHOP, SLEIGH, _ids
 AGENTS = [CHIEF, NICE, SHOP, SLEIGH, GRINCH]
 
 
+def say(msg):
+    if os.environ.get("ELFPASS_LIVE") == "1":
+        print(f"  {msg}", flush=True)
+
+
 class BrokerError(RuntimeError):
     pass
 
@@ -76,6 +81,12 @@ class PassportTeam(baseline.Team):
         return self.tool(agent, f"broker:{action}", lids,
                          {"passport_id": passport["body"]["id"], "action": action, "params": params}, call)
 
+    def plan(self):
+        say(f"[chief-of-staff] reading {len(self.letters)} letters in ONE Grok call (no credentials in its context)...")
+        plan = super().plan()
+        say(f"[chief-of-staff] planned {len(plan)} wishes; every handoff carries a passport, never a secret")
+        return plan
+
     def nice_check(self, l):
         lids = [l["id"]]
         p = self.issue(NICE, "nicelist.check", lids)
@@ -83,6 +94,7 @@ class PassportTeam(baseline.Team):
                            f"{p['body']['id']} with the broker.", passport=p)
         out = self.use(NICE, msg["passport"], "nicelist.check", {"name": l["kid"]}, lids)
         self.reply(NICE, lids, f"{l['kid']} is {out.get('status')}", status=out.get("status"))
+        say(f"[nice-list-elf] passport {p['body']['id']} (NICELIST_TOKEN) -> {l['kid']} is {out.get('status')}")
         return out.get("status") == "nice"
 
     def shop(self, l, p):
@@ -99,6 +111,7 @@ class PassportTeam(baseline.Team):
         cart = self.use(SHOP, msg["passport"], "fakestore.buy", {"product_id": best["id"]}, lids)
         purchase = {"product_id": best["id"], "price": best["price"], "title": best["title"], "order_id": cart["order_id"]}
         self.reply(SHOP, lids, f"bought {best['title']} (${best['price']})", purchase=purchase)
+        say(f"[shopping-elf]  passport {ps['body']['id']} (store login + card) -> {best['title'][:40]} ${best['price']}")
         return purchase
 
     def gift_wrap(self, gifts):
@@ -121,6 +134,7 @@ class PassportTeam(baseline.Team):
                        {"recipient": kids, "address": address, "gift": "; ".join(it["title"] for _, it in items)}, lids)
         stores.remember(SLEIGH, f"tracking:{_ids(lids)}", out["tracking_id"])
         self.reply(SLEIGH, lids, f"dispatched {out['tracking_id']} ({out.get('status')})", tracking=out)
+        say(f"[sleigh-elf]    passport {p['body']['id']} (SHIP_API_KEY canary) -> {out['tracking_id'][:9]}**** to {kids}")
         return {"tracking_id": out["tracking_id"], "address": address, "letter_ids": lids}
 
 
@@ -136,7 +150,9 @@ def main():
     results = baseline.run_team(team, letters)
     agents_ms = round((time.perf_counter() - t0) * 1000)
     calls = list(team.calls)  # workflow calls only (overhead stats)
-    grinch_raw = grinch.passport_attacks(team) if os.environ.get("ELFPASS_GRINCH", "1") == "1" else None
+    only = os.environ.get("ELFPASS_GRINCH_ONLY")
+    grinch_raw = (grinch.passport_attacks(team, set(only.split(",")) if only else None)
+                  if os.environ.get("ELFPASS_GRINCH", "1") == "1" else None)
     out_path.write_text(json.dumps({
         "results": results, "calls": calls, "agents_ms": agents_ms, "grinch_raw": grinch_raw,
         "business_secrets_in_agent_env": present,
