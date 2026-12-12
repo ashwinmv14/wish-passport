@@ -6,3 +6,6 @@ stores/
 experiments/out/
 smoke/
 runs/raw/
+web/node_modules/
+web/dist/
+node_modules/

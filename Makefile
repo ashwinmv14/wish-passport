@@ -3,7 +3,7 @@ OP_ACCOUNT ?= my.1password.com
 SANTA_ELF := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['santa_elf'])")
 ELF_BRAINS := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['elf_brains'])")
 
-.PHONY: setup test scan apis baseline passport proof demo
+.PHONY: setup test scan apis baseline passport proof demo web web-serve
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
@@ -27,6 +27,14 @@ proof:
 # Live stage demo: passport mode, 3 kids + the Grinch, attacks G2/G5/G6 (< 45 s).
 demo:
 	op run --account $(OP_ACCOUNT) --environment $(SANTA_ELF) -- $(PY) -m elfpass.demo
+
+# Wish Board: latest proof -> web/public/run.json, then build web/dist (no install scripts).
+web:
+	$(PY) -m elfpass.web_export
+	cd web && ([ -d node_modules ] || npm ci --ignore-scripts --no-audit --no-fund) && npx vite build
+
+web-serve: web
+	cd web && npx vite preview --port 4173
 
 # Scan stores/ for secrets; needs the values in the environment.
 scan:
