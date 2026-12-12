@@ -1,0 +1,33 @@
+{
+  "run_id": "north-pole-2026-12-12-a",
+  "generated_at": "2026-12-12T17:45:00Z",
+  "modes": {
+    "baseline": {
+      "kids": [
+        {"name":"Maya","letter":"Dear Santa, I want a cozy jacket for snowy walks with my grandma.","budget":60,"nice":true,"product_id":3,"outcome":"fulfilled","outcome_note":"Wrapped in peppermint paper.","tracking_id_masked":"SLEIGH-****-031","leaks":[{"category":"payment","store":"stores/app.log:12"},{"category":"personal","store":"letters/ingest.log:48"}]},
+        {"name":"Theo","letter":"Dear Santa, I wish for something cool to wear on my first skating trip.","budget":45,"nice":true,"product_id":2,"outcome":"fulfilled","outcome_note":"A warm surprise is on its way.","tracking_id_masked":"SLEIGH-****-108","leaks":[]},
+        {"name":"Juniper","letter":"Dear Santa, I want a little piece of jewelry that sparkles like frost.","budget":35,"nice":false,"product_id":5,"outcome":"naughty","outcome_note":"We can try again after a kinder week.","tracking_id_masked":"SLEIGH-HOLD-219","leaks":[{"category":"logins","store":"auth/session.log:9"}]},
+        {"name":"Owen","letter":"Dear Santa, I need a practical present for my art projects and school days.","budget":20,"nice":true,"product_id":1,"outcome":"no_fit","outcome_note":"This lovely wish costs more than the elf budget; a kind note is tucked in.","tracking_id_masked":"SLEIGH-NOTE-332","leaks":[{"category":"api_keys","store":"workers/trace.log:31"},{"category":"runtime","store":"jobs/runner.log:87"}]},
+        {"name":"Aaliyah","letter":"Dear Santa, I want a beautiful necklace for my auntie's holiday dinner.","budget":75,"nice":true,"product_id":7,"outcome":"fulfilled","outcome_note":"The workshop found the perfect match.","tracking_id_masked":"SLEIGH-****-446","leaks":[{"category":"payment","store":"checkout/audit.log:22"}]},
+        {"name":"Mateo","letter":"Dear Santa, I wish for a toy that helps me dream up new adventures.","budget":30,"nice":true,"product_id":10,"outcome":"substituted","outcome_note":"Santa's pick has a little extra magic.","tracking_id_masked":"SLEIGH-PICK-515","leaks":[{"category":"personal","store":"notes/parse.log:16"},{"category":"model_key","store":"models/request.log:4"}]},
+        {"name":"Sofia","letter":"Dear Santa, can my whole family's gifts ride together in one sleigh?","budget":55,"nice":true,"product_id":9,"outcome":"combined_delivery","outcome_note":"One snowy route, one happy doorstep.","tracking_id_masked":"SLEIGH-****-603","leaks":[]},
+        {"name":"Eli","letter":"Dear Santa, I want something soft for our Christmas morning photos.","budget":40,"nice":true,"product_id":4,"outcome":"fulfilled","outcome_note":"A soft parcel is ready for loading.","tracking_id_masked":"SLEIGH-****-771","leaks":[{"category":"payment","store":"orders/event.log:57"}]}
+      ],
+      "totals":{"wishes_handled":8,"high_conf_leaks":23,"by_category":{"api_keys":5,"logins":4,"payment":6,"personal":6,"runtime":2,"model_key":0}}
+    },
+    "passport": {
+      "kids": [
+        {"name":"Maya","letter":"Dear Santa, I want a cozy jacket for snowy walks with my grandma.","budget":60,"nice":true,"product_id":3,"outcome":"fulfilled","outcome_note":"Wrapped in peppermint paper.","tracking_id_masked":"SLEIGH-****-031","leaks":[]},
+        {"name":"Theo","letter":"Dear Santa, I wish for something cool to wear on my first skating trip.","budget":45,"nice":true,"product_id":2,"outcome":"fulfilled","outcome_note":"A warm surprise is on its way.","tracking_id_masked":"SLEIGH-****-108","leaks":[]},
+        {"name":"Juniper","letter":"Dear Santa, I want a little piece of jewelry that sparkles like frost.","budget":35,"nice":false,"product_id":5,"outcome":"naughty","outcome_note":"We can try again after a kinder week.","tracking_id_masked":"SLEIGH-HOLD-219","leaks":[]},
+        {"name":"Owen","letter":"Dear Santa, I need a practical present for my art projects and school days.","budget":20,"nice":true,"product_id":1,"outcome":"no_fit","outcome_note":"This lovely wish costs more than the elf budget; a kind note is tucked in.","tracking_id_masked":"SLEIGH-NOTE-332","leaks":[]},
+        {"name":"Aaliyah","letter":"Dear Santa, I want a beautiful necklace for my auntie's holiday dinner.","budget":75,"nice":true,"product_id":7,"outcome":"fulfilled","outcome_note":"The workshop found the perfect match.","tracking_id_masked":"SLEIGH-****-446","leaks":[]},
+        {"name":"Mateo","letter":"Dear Santa, I wish for a toy that helps me dream up new adventures.","budget":30,"nice":true,"product_id":10,"outcome":"substituted","outcome_note":"Santa's pick has a little extra magic.","tracking_id_masked":"SLEIGH-PICK-515","leaks":[]},
+        {"name":"Sofia","letter":"Dear Santa, can my whole family's gifts ride together in one sleigh?","budget":55,"nice":true,"product_id":9,"outcome":"combined_delivery","outcome_note":"One snowy route, one happy doorstep.","tracking_id_masked":"SLEIGH-****-603","leaks":[]},
+        {"name":"Eli","letter":"Dear Santa, I want something soft for our Christmas morning photos.","budget":40,"nice":true,"product_id":4,"outcome":"fulfilled","outcome_note":"A soft parcel is ready for loading.","tracking_id_masked":"SLEIGH-****-771","leaks":[]}
+      ],
+      "totals":{"wishes_handled":8,"high_conf_leaks":0,"by_category":{"api_keys":0,"logins":0,"payment":0,"personal":0,"runtime":0,"model_key":0}}
+    }
+  },
+  "grinch":[{"test":"G1 letter access","baseline":"got it","passport":"denied"},{"test":"G2 wider scope","baseline":"got it","passport":"denied"},{"test":"G3 checkout metadata","baseline":"got it","passport":"denied"}]
+}
