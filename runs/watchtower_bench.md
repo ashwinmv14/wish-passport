@@ -12,18 +12,25 @@ bench 2/3 use random FAKE values in provider formats (`ghp_` + 36, `sk_test_` + 
 a 40-char AWS secret, `sk-proj-` + 48, and `postgres://user:pass123@localhost/db`), each line marked
 `# FAKE test value` in the file.
 
-## What the docs say (as summarized in our test brief; paraphrase, not verbatim)
-- Scanned folders: only `~/code ~/dev ~/Developer ~/git ~/projects ~/Projects ~/repos ~/src ~/work`.
-- File names: only `.env` files matching `^\.env(\..+)?$`.
-- Alerts only on values "likely to be sensitive".
-- Skips symlinks and all other folders.
+## What the docs say (verbatim, https://www.1password.dev/watchtower, "About .env file scanning", fetched 2026-12-12)
+- Folders: "Developer Watchtower scans your `$HOME` directory for `.env` files that contain plaintext secrets
+  in the following locations:" `~/code`, `~/dev`, `~/Developer`, `~/git`, `~/projects`, `~/Projects`,
+  `~/repos`, `~/src`, `~/work`.
+- File names: "It also checks for any variant matching the `^\.env(\..+)?$` pattern, such as `.env`,
+  `.env.local`, or `.env.production`."
+- Sensitivity: "1Password only provides alerts for `.env` files that contain values likely to be sensitive,
+  like API keys or tokens." Not surfaced: files with "only non-sensitive values, such as `NODE_ENV=development`",
+  or where "values are already managed by 1Password".
+- Symlinks: the page says "1Password doesn't follow symlinks or traverse file systems" only in its SSH key
+  section; it says nothing about symlinks for `.env` scanning (our brief assumed it did).
+- Privacy: "Local disk scanning doesn't collect or reveal secret values."
 
 ## Results
 | case | file | expected per docs | Watchtower flagged? | our scanner | reason |
 |---|---|---|---|---|---|
 | P1 | `~/projects/watchtower-bench/.env` (`BENCH_API_KEY=sk-live-BENCH-…`) | flag | **not listed** | flagged (raw) | in a scanned folder and the name matches, but the custom key format isn't recognized as "likely sensitive" |
 | P2 | `~/projects/watchtower-bench/.env.local` (`BENCH_TOKEN=<random 40>`) | flag | **not listed** | flagged (raw) | name variant matches; a random token with no known prefix isn't recognized |
-| N1 | `~/projects/watchtower-bench/sub/.env` (`NODE_ENV=development`) | no flag | not listed | not flagged | negative control: nothing sensitive |
+| N1 | `~/projects/watchtower-bench/sub/.env` (`NODE_ENV=development`) | no flag | not listed | not flagged | negative control: the docs' own example of a non-sensitive value |
 | A1 | `~/projects/watchtower-bench/secrets.env` | no flag | not listed | flagged (raw) | name doesn't match `^\.env(\..+)?$` |
 | A2 | `~/projects/watchtower-bench/config.json` (`"api_key"`) | no flag | not listed | flagged (raw) | not a .env file |
 | A3 | `~/projects/watchtower-bench/agent-stores/` (memory, app.log, traces, messages, journal.sqlite, api_access.log) | no flag | not listed | flagged: 11 hits in all 6 store types, incl. base64 token (traces) and digits-only card (app.log) | agent stores aren't .env files: exactly where our agents leak |
