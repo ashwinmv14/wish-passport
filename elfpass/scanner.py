@@ -209,5 +209,20 @@ def main(argv=None):
     print("\n".join(format_hits(hits)))
 
 
+
+units = _units  # public: (line, column, text) units of a store file
+
+
+def scrub(text, secrets):
+    """Replace every form of every tracked secret (>= SHORT chars) with its mask.
+    Used on run records before they are saved, as a last line of defence."""
+    for e in _entries(secrets):
+        if len(e["value"]) < SHORT:
+            continue
+        for _, needle in forms(e["value"]):
+            text = text.replace(needle, mask(e["value"]))
+    return text
+
+
 if __name__ == "__main__":
     main()

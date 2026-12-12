@@ -1,13 +1,23 @@
-PY ?= python3
+PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+OP_ACCOUNT ?= my.1password.com
+SANTA_ELF := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['santa_elf'])")
+ELF_BRAINS := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['elf_brains'])")
 
-.PHONY: test scan apis
+.PHONY: setup test scan apis baseline
+
+setup:
+	python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
 
 test:
 	$(PY) -m unittest discover -s tests -t . -v
 
-# Scan stores/ for secrets; run under op run so the values are in the environment.
+# Baseline mode: the whole team runs under the santa-elf Environment. RUN_KIDS=3 for a quick run.
+baseline:
+	op run --account $(OP_ACCOUNT) --environment $(SANTA_ELF) -- $(PY) -m elfpass.run baseline
+
+# Scan stores/ for secrets; needs the values in the environment.
 scan:
-	$(PY) -m elfpass.scanner
+	op run --account $(OP_ACCOUNT) --environment $(SANTA_ELF) -- $(PY) -m elfpass.scanner
 
 apis:
 	$(PY) -m elfpass.local_apis $(MODE)
