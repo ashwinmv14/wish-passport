@@ -61,6 +61,20 @@
   .next .ic { font-size: 64px; } .next .t { font-size: 36px; font-weight: 800; margin-top: 8px; }
   .next .s { font-size: 23px; color: #b4cdea; margin-top: 10px; }
   .end { text-align: center; margin-top: 70px; }
+  .arch svg { width: 1560px; height: 760px; display: block; }
+  .arch .box { fill: #0c1d36; stroke: #4a6c94; stroke-width: 2.5; }
+  .arch .t { font: 800 30px "Trebuchet MS", sans-serif; fill: #eef5ff; }
+  .arch .s { font: 600 20px "Trebuchet MS", sans-serif; fill: #b4cdea; }
+  .arch .g { font: 700 20px "Trebuchet MS", sans-serif; fill: #ffe08a; }
+  .arch .r { font: 700 20px "Trebuchet MS", sans-serif; fill: #ffc0c0; }
+  .arch .a { stroke: #f5c84c; stroke-width: 4; fill: none; marker-end: url(#ah); }
+  .arch .a2 { stroke: #8fb4e0; stroke-width: 4; fill: none; marker-end: url(#ah2); }
+  .arch .grp { opacity: 0; }
+  .how .card { min-height: 230px; } .how .ic { font-size: 54px; } .how .t { font-size: 32px; font-weight: 800; margin-top: 6px; }
+  .how .s { font-size: 23px; color: #b4cdea; margin-top: 8px; line-height: 1.3; }
+  .how .grid { grid-template-columns: repeat(2, 1fr); }
+  .how .gr { margin-top: 24px; text-align: center; font-size: 26px; font-weight: 700; opacity: 0; }
+  .how .gr span { display: inline-block; margin: 0 6px; padding: 6px 14px; border-radius: 10px; border: 2px solid #59d98e; color: #c4f7da; background: #0b2a1ce0; }
   .end .t { font-family: Georgia, serif; font-size: 104px; color: #ffd86b; text-shadow: 0 6px 30px #000c; }
   .end .s { font-size: 46px; margin-top: 10px; }
 </style>
@@ -459,6 +473,45 @@ const scenes = [
       tl.call(() => setCounter(`<span class="dim">Grinch tricks that worked:</span> <span class="good">0/3</span> · <span class="dim">revoked passport:</span> <span class="good">denied</span>`), null, 19.6);
       tl.to({}, { duration: 2 });
     } },
+  { id: 'ARCH', cap: 'The architecture.', sub: '', dur: 30, fit: true, dimTo: .8, noLabels: true,
+    play(tl) {
+      setCounter('');
+      const box = (x, y, w, h, stroke = '#4a6c94') => `<rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="18" style="stroke:${stroke}"/>`;
+      const tx = (x, y, t, c = 't') => `<text class="${c}" x="${x}" y="${y}">${t}</text>`;
+      cards.innerHTML = `<div class="arch"><svg viewBox="0 0 1560 760">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f5c84c"/></marker>
+              <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8fb4e0"/></marker></defs>
+        <g class="grp" id="g1">${box(10, 20, 400, 330, '#2a6fdb')}${tx(34, 66, '🔒 1Password')}${tx(34, 96, 'Environments · op run --environment', 's')}
+          ${box(34, 116, 352, 62)}${tx(52, 156, 'santa-elf: business secrets', 'g')}
+          ${box(34, 192, 352, 62)}${tx(52, 232, 'elf-brains: Grok key only', 's')}
+          ${box(34, 268, 352, 62)}${tx(52, 308, 'media-tools: narration only', 's')}</g>
+        <g class="grp" id="g2"><path class="a" d="M410,147 L560,147"/>${tx(420, 132, 'secrets', 'g')}
+          ${box(560, 20, 460, 330, '#f5c84c')}${tx(584, 66, '🛂 Broker  (Python, no AI)')}
+          ${tx(584, 104, 'verifies each passport:', 's')}${tx(584, 134, 'Ed25519 signature · holder · scope', 'g')}${tx(584, 162, 'expiry · uses · revoked?', 'g')}
+          ${tx(584, 204, '→ calls the API, returns results only', 's')}</g>
+        <g class="grp" id="g3">${box(330, 440, 700, 300, '#59d98e')}${tx(354, 486, '🧠 Agents  (Grok via xAI API)')}
+          ${tx(354, 528, '🎅 Chief of Staff  · issues passports', 's')}${tx(354, 566, '🧝 Nice-List · Shopping · Sleigh elves', 's')}
+          ${tx(354, 600, '    hold PASSPORTS only (never secrets)', 'g')}${tx(354, 646, '😈 Grinch Gift-Wrap Co.: gift titles only', 'r')}
+          <path class="a2" d="M210,350 L210,560 L330,560"/>${tx(36, 460, 'Grok key', 's')}</g>
+        <g class="grp" id="g4"><path class="a" d="M700,440 L700,356"/><text class="g" x="688" y="390" text-anchor="end">🎫 signed passport</text><text class="s" x="688" y="418" text-anchor="end">secret name · action · elf · until when</text></g>
+        <g class="grp" id="g5">${box(1150, 20, 400, 330, '#8fb4e0')}${tx(1174, 66, '🌐 APIs')}
+          ${box(1174, 96, 352, 70)}${tx(1192, 140, '🛍️ Fake Store (real test API)', 's')}
+          ${box(1174, 180, 352, 70)}${tx(1192, 224, '✅ Nice List (local sandbox)', 's')}
+          ${box(1174, 264, 352, 70)}${tx(1192, 308, '🛷 Sleigh Dispatch (local sandbox)', 's')}
+          <path class="a" d="M1020,190 L1150,190"/>${tx(1030, 176, 'API call', 'g')}
+          <path class="a2" d="M870,350 L870,436"/>${tx(882, 404, 'results only', 's')}</g>
+        <g class="grp" id="g6">${box(584, 240, 412, 92, '#c99bff')}${tx(602, 278, '🎟️ runtime secrets stay here:', 's')}${tx(602, 312, 'session token · sleigh access codes', 'g')}</g>
+        <g class="grp" id="g7">${box(1100, 440, 450, 300, '#ff6b6b')}${tx(1124, 486, '🔎 Proof')}
+          ${tx(1124, 530, 'stores: memory · messages · logs', 's')}${tx(1124, 560, 'traces · crash journal', 's')}
+          ${tx(1124, 610, '← scanner (every shape)', 'g')}${tx(1124, 650, '← canary (fake shipping key)', 'r')}
+          <path class="a2" d="M1030,590 L1100,590"/></g>
+      </svg></div>`;
+      tl.call(() => { cards.style.display = 'block'; }, null, 0);
+      // groups synced to the narration (fractions of a ~30 s section)
+      [['#g1', .4], ['#g2', 5], ['#g3', 8.5], ['#g4', 11.5], ['#g5', 17], ['#g6', 23], ['#g7', 27.5]].forEach(([g, t]) =>
+        tl.fromTo(g, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .8, immediateRender: false }, t));
+      tl.to({}, { duration: 1.5 }, 28.5);
+    } },
   { id: 'S3e', cap: 'The tech.', sub: '', dur: 12, cam: { p: [0, 13, 22], t: [0, 1.2, -1.5] }, dimTo: .62, noLabels: true,
     play(tl) {
       setCounter('');
@@ -476,6 +529,21 @@ const scenes = [
         tl.fromTo(slab.rotation, { x: .8 }, { x: 0, duration: 1.2, ease: 'power3.out', immediateRender: false }, t0);
       });
       tl.to({}, { duration: 4 });
+    } },
+  { id: 'PROOFHOW', cap: 'How we prove it.', sub: '', dur: 28, fit: true, dimTo: .8, noLabels: true,
+    play(tl) {
+      setCounter('');
+      cards.innerHTML = `<div class="how"><div class="grid">
+        <div class="card"><div class="ic">🐤</div><div class="t">Canary</div><div class="s">a fake shipping key planted to trace leaks</div></div>
+        <div class="card"><div class="ic">🔎</div><div class="t">Scanner</div><div class="s">every store, every shape<br>(raw, no spaces, base64, URL, JSON)</div></div>
+        <div class="card"><div class="ic">📋</div><div class="t">Litmus</div><div class="s">expected outcome of all ${D.letters} letters, written before the run</div></div>
+        <div class="card"><div class="ic">🧪</div><div class="t">Control run</div><div class="s">dummy secrets: measures false alarms</div></div>
+      </div><div class="gr">😈 Grinch attacks: <span>G1</span><span>G2</span><span>G3</span><span>G4</span><span>G5</span><span>G6</span><span>G7</span></div></div>`;
+      tl.call(() => { cards.style.display = 'block'; }, null, 0);
+      tl.set('#cards .card', { opacity: 0 }, 0);
+      [.8, 7, 14.5, 19].forEach((t, i) => tl.fromTo(`#cards .card:nth-child(${i + 1})`, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .7, immediateRender: false }, t));
+      tl.fromTo('#cards .gr', { opacity: 0 }, { opacity: 1, duration: .8, immediateRender: false }, 23.5);
+      tl.to({}, { duration: 2 }, 26);
     } },
   { id: 'S5', cap: 'The receipts.', sub: '', dur: 16, dimTo: .72, noLabels: true,
     play(tl) {
@@ -512,11 +580,12 @@ const scenes = [
 ];
 
 // ---------- scene runner ----------
+const section = (s) => (['ARCH', 'PROOFHOW'].includes(s.id) ? s.id : s.id.slice(0, 2));
 let idx = 0, tl = null, camTl = null, auto = Q.get('autoplay') === '1', autoCall = null;
 const durations = D.durations || {};
 function durOf(s) {
   if (durations[s.id]) return durations[s.id];
-  const sec = s.id.slice(0, 2), group = scenes.filter((x) => x.id.slice(0, 2) === sec);
+  const sec = section(s), group = scenes.filter((x) => section(x) === sec);
   if (durations[sec]) return durations[sec] / group.length;
   return s.dur;
 }
@@ -548,7 +617,7 @@ function go(i, seekEnd = false) {
        .to(dim.material, { opacity: s.dimTo || 0, duration: 1 }, 0);
   tl = gsap.timeline(); s.play(tl);
   const total = durOf(s);
-  if (tl.duration() > total) tl.timeScale(tl.duration() / total);
+  if (tl.duration() > total || s.fit) tl.timeScale(tl.duration() / total);
   if (seekEnd) { camTl.progress(1); tl.progress(1, false); }
   if (auto) {
     playAudio(s);
@@ -557,7 +626,7 @@ function go(i, seekEnd = false) {
 }
 let audio = null;
 function playAudio(s) {
-  const sec = s.id.slice(0, 2); const first = scenes.find((x) => x.id.slice(0, 2) === sec);
+  const sec = section(s); const first = scenes.find((x) => section(x) === sec);
   if (first !== s) return;
   if (audio) audio.pause();
   audio = new Audio(`../voice/${sec}.mp3`); audio.play().catch(() => {});
