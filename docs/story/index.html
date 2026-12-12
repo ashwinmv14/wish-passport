@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elf Passport: the story</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1b36; color: #eef5ff;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  #gl { position: fixed; inset: 0; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  #caption { position: fixed; top: 34px; left: 50%; transform: translateX(-50%); width: 1640px; max-width: 94vw;
+    text-align: center; pointer-events: none; z-index: 5; }
+  #caption .main { font-family: Georgia, Cambria, serif; font-size: 60px; line-height: 1.12; text-shadow: 0 3px 22px #000d; }
+  #caption .sub { margin-top: 8px; font-size: 27px; color: #b4cdea; text-shadow: 0 2px 10px #000c; }
+  #counter { position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%); z-index: 5; display: none;
+    font-size: 34px; font-weight: 700; background: #0a1729e6; border: 2px solid #3a5a80; border-radius: 16px;
+    padding: 12px 30px; white-space: nowrap; box-shadow: 0 8px 30px #0008; }
+  #counter .bad { color: #ff8f8f; } #counter .good { color: #7ff0b0; } #counter .dim { color: #9fb3cc; }
+  #hint { position: fixed; bottom: 10px; right: 16px; font-size: 14px; color: #7f9bbd; z-index: 5; }
+  .clean #hint { display: none; }
+  /* CSS2D labels: outer element is positioned by three.js, inner carries the look */
+  .lbl { font-size: 21px; font-weight: 700; padding: 4px 13px; border-radius: 10px; background: #0a1629d9;
+    border: 1.5px solid #4a6c94; color: #eef5ff; white-space: nowrap; text-align: center; line-height: 1.2; }
+  .lbl small { display: block; font-size: 16px; font-weight: 600; color: #b4cdea; }
+  .lbl.big { font-size: 23px; }
+  .lbl.gold { border-color: #f5c84c; color: #ffe08a; }
+  .lbl.red { border-color: #ff6b6b; color: #ffc0c0; background: #2a0d12e0; }
+  .lbl.green { border-color: #59d98e; color: #c4f7da; background: #0b2a1ce0; }
+  .lbl.grey { border-color: #8892a0; color: #c9d0da; }
+  .sec { font-size: 19px; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: #2a0d12e6;
+    border: 1.5px solid #ff7a7a; color: #ffe0e0; white-space: nowrap; }
+  .sec.gold { background: #2a220ae6; border-color: #f5c84c; color: #ffe9a8; }
+  .sec.born { background: #24143ce6; border-color: #c99bff; color: #efdcff; }
+  .sec.grey { background: #1d2430e6; border-color: #8892a0; color: #c9d0da; }
+  .stamp { font-size: 40px; font-weight: 900; color: #ff5464; border: 5px solid #ff5464; padding: 4px 18px;
+    border-radius: 12px; background: #1a0508e6; letter-spacing: .04em; white-space: nowrap; text-align: center; }
+  .stamp small { display: block; font-size: 19px; font-weight: 700; letter-spacing: 0; color: #ffc0c6; }
+  .stamp.ok { color: #6ff0a6; border-color: #6ff0a6; background: #05200fe6; }
+  .bubble { font-size: 22px; font-weight: 700; padding: 8px 16px; border-radius: 16px; background: #fff7e0;
+    color: #3a2a00; white-space: nowrap; box-shadow: 0 4px 14px #0007; }
+  .lbl.tile { width: 400px; text-align: center; background: none; border: none; }
+  .tile .ic { font-size: 46px; }
+  .tile .t { font-size: 29px; font-weight: 800; margin-top: 4px; }
+  .tile .s { font-size: 19px; color: #b4cdea; margin-top: 6px; }
+  .nolabels .w { visibility: hidden; }
+  /* receipts / next cards */
+  #cards { position: fixed; left: 50%; top: 210px; transform: translateX(-50%); width: 1560px; z-index: 4;
+    display: none; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+  .card { background: #0c1d36ee; border: 2px solid #34557c; border-radius: 22px; padding: 26px 28px;
+    box-shadow: 0 14px 40px #0009; }
+  .card .k { font-size: 25px; color: #b4cdea; font-weight: 700; }
+  .card .v { font-size: 74px; font-weight: 800; margin-top: 6px; line-height: 1; }
+  .card .v .from { color: #ff8f8f; } .card .v .arrow { color: #6b84a3; font-size: 54px; } .card .v .to { color: #7ff0b0; }
+  .card .n { font-size: 19px; color: #9fb3cc; margin-top: 10px; }
+  .card.wide { grid-column: span 3; display: flex; align-items: center; gap: 26px; }
+  .card.wide .v { font-size: 46px; }
+  .src { text-align: center; font-size: 18px; color: #7f9bbd; margin-top: 18px; }
+  .next .card { text-align: center; padding: 38px 28px; }
+  .next .ic { font-size: 64px; } .next .t { font-size: 36px; font-weight: 800; margin-top: 8px; }
+  .next .s { font-size: 23px; color: #b4cdea; margin-top: 10px; }
+  .end { text-align: center; margin-top: 70px; }
+  .end .t { font-family: Georgia, serif; font-size: 104px; color: #ffd86b; text-shadow: 0 6px 30px #000c; }
+  .end .s { font-size: 46px; margin-top: 10px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="data.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="gl"></div>
+<div id="caption"><div class="main"></div><div class="sub"></div></div>
+<div id="counter"></div>
+<div id="cards"></div>
+<div id="hint">← → scenes · A autoplay · <span id="sid"></span></div>
+<script type="module">
+import * as THREE from 'three';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const D = window.STORY;
+const Q = new URLSearchParams(location.search);
+if (Q.get('clean') === '1') document.body.classList.add('clean');
+
+// ---------- renderer, scene, camera ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+document.getElementById('gl').appendChild(renderer.domElement);
+const css = new CSS2DRenderer();
+css.setSize(innerWidth, innerHeight);
+css.domElement.id = 'labels';
+document.body.appendChild(css.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1b36);
+scene.fog = new THREE.Fog(0x0b1b36, 38, 80);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);
+scene.add(camera);
+const camTarget = new THREE.Vector3();
+const HOME = { p: [0, 13, 22], t: [0, 1.2, -1.5] };
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); css.setSize(innerWidth, innerHeight);
+});
+
+scene.add(new THREE.HemisphereLight(0xa9c2ff, 0x34405e, 1.1));
+const moon = new THREE.DirectionalLight(0xcfe0ff, 1.3); moon.position.set(-8, 20, 14); scene.add(moon);
+const warm1 = new THREE.PointLight(0xffb15c, 30, 18); warm1.position.set(-7.5, 4, -2); scene.add(warm1);
+const warm2 = new THREE.PointLight(0xffb15c, 24, 18); warm2.position.set(4, 4, -2); scene.add(warm2);
+
+// ---------- helpers ----------
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .78, metalness: .05, ...o });
+const glow = (c, i = .9) => M(c, { emissive: c, emissiveIntensity: i });
+function mesh(geo, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geo, typeof mat === 'number' ? M(mat) : mat); m.position.set(x, y, z); return m;
+}
+function label(html, cls = 'lbl', pos = [0, 0, 0], world = true) {
+  const outer = document.createElement('div'); if (world) outer.className = 'w';
+  const inner = document.createElement('div'); inner.className = cls; inner.innerHTML = html;
+  outer.appendChild(inner);
+  const o = new CSS2DObject(outer); o.position.set(...pos); o.inner = inner; return o;
+}
+const setVis = (o, v) => o.traverse((c) => { c.visible = v; });
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// ---------- environment: snowy ground, trees, workshop, stars, snow ----------
+{
+  const g = new THREE.PlaneGeometry(90, 60, 45, 30);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, (Math.sin(i * 12.9898) * 43758.5453 % 1) * .25);
+  const ground = mesh(g, M(0xdde8f6, { roughness: 1 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const tree = (x, z, s = 1) => {
+    const t = new THREE.Group();
+    t.add(mesh(new THREE.CylinderGeometry(.15, .2, .6, 6), 0x5b3a24, 0, .3, 0));
+    [[1.3, 1.5, 1.1], [1.0, 1.3, 1.9], [.7, 1.1, 2.6]].forEach(([r, h, y]) => {
+      t.add(mesh(new THREE.ConeGeometry(r, h, 7), 0x1f6b45, 0, y, 0));
+      t.add(mesh(new THREE.ConeGeometry(r * .45, h * .35, 7), 0xf2f7ff, 0, y + h * .33, 0));
+    });
+    t.position.set(x, 0, z); t.scale.setScalar(s); scene.add(t);
+  };
+  [[-19, -9, 1.6], [-15, -12, 1.3], [-6, -13, 1.5], [6, -13, 1.4], [15, -12, 1.5], [20, -8, 1.7], [-21, 2, 1.3],
+   [21, 3, 1.4], [-18, 9, 1.2], [19, 10, 1.1], [0, -15, 1.8], [-11, -14, 1.2], [11, -15, 1.3]]
+    .forEach(([x, z, s]) => tree(x, z, s));
+  // workshop in the far back
+  const w = new THREE.Group();
+  w.add(mesh(new THREE.BoxGeometry(16, 5, 3), 0x7a3b2e, 0, 2.5, 0));
+  const roof = mesh(new THREE.CylinderGeometry(.01, 6, 3, 4, 1), 0x3b2a40, 0, 6.4, 0); roof.rotation.y = Math.PI / 4; roof.scale.set(1.5, 1, .45); w.add(roof);
+  for (let i = -3; i <= 3; i++) w.add(mesh(new THREE.BoxGeometry(1.1, 1.3, .1), glow(0xffc46b, 1.2), i * 2.1, 2.8, 1.52));
+  w.position.set(0, 0, -17); scene.add(w);
+  // stars + moon
+  const sg = new THREE.BufferGeometry(); const sp = [];
+  for (let i = 0; i < 600; i++) sp.push((Math.random() - .5) * 160, 18 + Math.random() * 40, -40 - Math.random() * 30);
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: .35, fog: false })));
+  scene.add(mesh(new THREE.SphereGeometry(3, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff3d1, fog: false }), -38, 34, -60));
+}
+const snowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c);
+})();
+const SNOW = 1400;
+const snowGeo = new THREE.BufferGeometry();
+const snowPos = new Float32Array(SNOW * 3);
+for (let i = 0; i < SNOW; i++) { snowPos[i * 3] = (Math.random() - .5) * 60; snowPos[i * 3 + 1] = Math.random() * 22; snowPos[i * 3 + 2] = -18 + Math.random() * 38; }
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: .22, map: snowTex, transparent: true, depthWrite: false, opacity: .85 })));
+
+// ---------- characters ----------
+const bobbers = [];
+function bot({ body, head = 0xe6edf5, hat = null, trim = null, beard = false, antenna = false, sneaky = false, scale = 1 }) {
+  const g = new THREE.Group(); const b = new THREE.Group(); g.add(b);
+  b.add(mesh(new THREE.CylinderGeometry(.62, .8, 1.3, 8), body, 0, .95, 0));
+  if (trim) { b.add(mesh(new THREE.CylinderGeometry(.82, .82, .2, 8), trim, 0, .38, 0)); b.add(mesh(new THREE.BoxGeometry(.18, 1.2, .1), trim, 0, 1.0, .72)); }
+  b.add(mesh(new THREE.BoxGeometry(.34, .26, .5), 0x2a2f3a, -.3, .13, .08));
+  b.add(mesh(new THREE.BoxGeometry(.34, .26, .5), 0x2a2f3a, .3, .13, .08));
+  const aL = mesh(new THREE.BoxGeometry(.24, .85, .24), body, -.86, 1.05, 0); aL.rotation.z = .28; b.add(aL);
+  const aR = mesh(new THREE.BoxGeometry(.24, .85, .24), body, .86, 1.05, 0); aR.rotation.z = -.28; b.add(aR);
+  b.add(mesh(new THREE.SphereGeometry(.58, 12, 9), head, 0, 2.08, 0));
+  if (sneaky) {
+    [-1, 1].forEach((s) => {
+      const e = mesh(new THREE.BoxGeometry(.26, .08, .05), glow(0xffe14a, 1.1), s * .21, 2.14, .53); e.rotation.z = s * .32; b.add(e);
+      const brow = mesh(new THREE.BoxGeometry(.3, .07, .05), 0x234d12, s * .21, 2.3, .52); brow.rotation.z = -s * .45; b.add(brow);
+    });
+    const grin = mesh(new THREE.TorusGeometry(.22, .035, 6, 12, Math.PI), 0x1e3a0e, 0, 1.92, .5); grin.rotation.z = Math.PI; b.add(grin);
+  } else {
+    [-1, 1].forEach((s) => b.add(mesh(new THREE.SphereGeometry(.09, 8, 6), 0x18202c, s * .2, 2.14, .5)));
+    const smile = mesh(new THREE.TorusGeometry(.14, .03, 6, 12, Math.PI), 0x18202c, 0, 1.98, .53); smile.rotation.z = Math.PI; b.add(smile);
+  }
+  if (beard) { const bd = mesh(new THREE.SphereGeometry(.5, 10, 8), 0xffffff, 0, 1.82, .22); bd.scale.set(1, .75, .7); b.add(bd); }
+  if (hat) { b.add(mesh(new THREE.ConeGeometry(.52, .85, 9), hat, 0, 2.75, 0)); b.add(mesh(new THREE.SphereGeometry(.14, 8, 6), 0xffffff, 0, 3.2, 0)); }
+  if (antenna) [-1, 1].forEach((s) => {
+    const st = mesh(new THREE.CylinderGeometry(.03, .03, .55, 5), 0x9aa6b5, s * .48, 2.55, 0); st.rotation.z = -s * .55; b.add(st);
+    b.add(mesh(new THREE.SphereGeometry(.09, 8, 6), glow(0xffe36b, 1.2), s * .63, 2.78, 0));
+  });
+  g.scale.setScalar(scale);
+  bobbers.push({ b, ph: Math.random() * 6 });
+  return g;
+}
+function place(o, x, z, lbl) { o.position.set(x, 0, z); o.home = V(x, 0, z); if (lbl) { o.add(lbl); o.lab = lbl; } scene.add(o); return o; }
+const nameTag = (html, cls = 'lbl big') => label(html, cls, [0, -.55, .7]);
+
+const santa = place(bot({ body: 0xd63b3b, head: 0xf3e3d3, hat: 0xd63b3b, trim: 0xffffff, beard: true, scale: 1.15 }), -10, 1.5,
+  nameTag('🎅 Santa-bot<small>Chief of Staff</small>'));
+const ELF = [['Nice-List Elf', 0x2f9e5b, 0xd63b3b, -5.5], ['Shopping Elf', 0xc94040, 0x2f9e5b, -1.5], ['Sleigh Elf', 0x2f9e5b, 0xd63b3b, 2.5]];
+const elves = ELF.map(([n, body, hat, x]) => place(bot({ body, hat, antenna: true, scale: .92 }), x, 1.5, nameTag(n)));
+const grinch = place(bot({ body: 0x4f8f22, head: 0x7cc23d, sneaky: true }), 7, 1.5, nameTag('😈 Grinch-bot'));
+grinch.children[0].add(mesh(new THREE.BoxGeometry(.6, .34, .06), glow(0xf5c84c, .5), 0, 1.15, .76));
+grinch.add(label('Gift-Wrap Co.', 'lbl gold', [0, 1.15, .9]));
+const inspectors = [['🔍 op run', 0x3b6fd6], ['🔭 Watchtower', 0x22a99f]].map(([n, body]) => {
+  const o = bot({ body, antenna: true, scale: .85 });
+  const lens = mesh(new THREE.TorusGeometry(.22, .05, 6, 14), 0xdfe7f0, .95, 1.5, .35); o.children[0].add(lens);
+  return place(o, 16, -1.2, nameTag(n));
+});
+const chars = [santa, ...elves, grinch];
+
+// ---------- props (back row, z = -5) ----------
+const BZ = -5;
+function prop(build, x, html, cls = 'lbl big', ly = 3.6) { const g = new THREE.Group(); build(g); return place(g, x, BZ, label(html, cls, [0, ly, 0])); }
+const vault = prop((g) => {
+  g.add(mesh(new THREE.BoxGeometry(2.5, 2.9, 1.7), 0x2a6fdb, 0, 1.45, 0));
+  const d = mesh(new THREE.CylinderGeometry(.85, .85, .14, 16), 0x1b4fa8, 0, 1.5, .88); d.rotation.x = Math.PI / 2; g.add(d);
+  const h = mesh(new THREE.TorusGeometry(.32, .06, 6, 16), 0xdfe7f0, 0, 1.5, .98); g.add(h);
+  g.add(mesh(new THREE.BoxGeometry(.7, .1, .1), 0xdfe7f0, 0, 1.5, .98));
+}, -12, '🔒 1Password vault<small>Environment: santa-elf</small>');
+const broker = prop((g) => {
+  g.add(mesh(new THREE.BoxGeometry(2, 2.5, 1.6), 0xd9a92e, 0, 1.25, 0));
+  const r = mesh(new THREE.ConeGeometry(1.6, .9, 4), 0xb8861b, 0, 2.95, 0); r.rotation.y = Math.PI / 4; g.add(r);
+  g.add(mesh(new THREE.BoxGeometry(1.2, .8, .1), glow(0xfff0b8, .7), 0, 1.6, .82));
+  g.add(mesh(new THREE.BoxGeometry(1.5, .15, .5), 0x8a6414, 0, 1.12, .95));
+}, -7.5, '🛂 Broker', 'lbl big gold', 3.9);
+const store = prop((g) => {
+  g.add(mesh(new THREE.BoxGeometry(3.2, 2.5, 2), 0xf1e6d8, 0, 1.25, 0));
+  for (let i = 0; i < 8; i++) g.add(mesh(new THREE.BoxGeometry(.4, .14, .9), i % 2 ? 0xffffff : 0xd63b3b, -1.4 + i * .4, 2.45, 1.3));
+  g.add(mesh(new THREE.BoxGeometry(1.0, 1.4, .1), 0x6b4a2e, -.7, .7, 1.02));
+  g.add(mesh(new THREE.BoxGeometry(1.1, .8, .1), glow(0xffd58a, .6), .7, 1.3, 1.02));
+}, -2.5, '🛍️ Fake Store');
+const garage = prop((g) => {
+  g.add(mesh(new THREE.BoxGeometry(3.2, 2.7, 2.2), 0x8d5a3b, 0, 1.35, 0));
+  const r = mesh(new THREE.CylinderGeometry(.01, 2.4, 1, 4), 0x5a3a2a, 0, 3.2, 0); r.rotation.y = Math.PI / 4; r.scale.set(1, 1, .7); g.add(r);
+  for (let i = 0; i < 5; i++) g.add(mesh(new THREE.BoxGeometry(2.2, .3, .08), 0xb9c3cf, 0, .3 + i * .36, 1.12));
+}, 2.5, '🛷 Sleigh API garage');
+const SHELF = ['memory', 'logs', 'traces', 'crash journal'];
+const shelves = SHELF.map((n, i) => {
+  const s = prop((g) => {
+    [-.85, .85].forEach((x) => g.add(mesh(new THREE.BoxGeometry(.14, 2.7, .7), 0x7a4e2b, x, 1.35, 0)));
+    [.15, .95, 1.75, 2.55].forEach((y) => g.add(mesh(new THREE.BoxGeometry(1.84, .1, .72), 0x9a6a3c, 0, y, 0)));
+  }, 7.4 + i * 2.25, '🗄️ ' + n, 'lbl', i % 2 ? 4.15 : 3.35);
+  s.slot = 0; return s;
+});
+const props = [vault, broker, store, garage, ...shelves];
+const envFile = new THREE.Group();
+envFile.add(mesh(new THREE.BoxGeometry(1.1, 1.4, .06), 0xffffff, 0, 1.25, 0));
+for (let i = 0; i < 4; i++) envFile.add(mesh(new THREE.BoxGeometry(.75, .06, .02), 0x8899aa, 0, 1.6 - i * .22, .05));
+envFile.add(mesh(new THREE.CylinderGeometry(.08, .12, .55, 6), 0x7a4e2b, 0, .28, 0));
+place(envFile, 0, -2.4, label('📄 .env file', 'lbl big', [0, 2.35, 0]));
+const extras = [...inspectors, envFile];
+
+// ---------- transient fx ----------
+const fx = new THREE.Group(); scene.add(fx);
+const ICON = { card: ['💳', 0xff6b6b], login: ['🔐', 0xffa94d], key: ['🔑', 0xffd43b], address: ['🏠', 0x74c0fc],
+  token: ['🎟️', 0xc99bff], code: ['🔢', 0xc99bff], pass: ['🎫', 0xf5c84c], letter: ['✉️', 0xffffff] };
+function item(kind, text, cls = 'sec', at = null) {
+  const [ic, col] = ICON[kind]; const g = new THREE.Group();
+  g.gem = mesh(kind === 'pass' ? new THREE.BoxGeometry(.55, .38, .05) : new THREE.OctahedronGeometry(.2), glow(col, .8));
+  g.add(g.gem);
+  if (text !== null) { g.lab = label(ic + ' ' + text, cls, [0, .55, 0]); g.add(g.lab); }
+  if (at) g.position.copy(at);
+  fx.add(g); setVis(g, false); return g;
+}
+function appear(tl, o, at) {
+  tl.call(() => setVis(o, true), null, at);
+  tl.fromTo(o.scale, { x: .01, y: .01, z: .01 }, { x: 1, y: 1, z: 1, duration: .5, ease: 'back.out(2)', immediateRender: false }, at);
+}
+function vanish(tl, o, at, dur = .4) {
+  tl.to(o.scale, { x: .01, y: .01, z: .01, duration: dur }, at);
+  tl.call(() => setVis(o, false), null, at + dur);
+}
+function fly(tl, o, to, at, dur = 1.4, arc = 2.2) {
+  const from = V(0, 0, 0); const p = { t: 0 };
+  tl.to(p, { t: 1, duration: dur, ease: 'sine.inOut', immediateRender: false,
+    onStart() { from.copy(o.position); },
+    onUpdate() { o.position.lerpVectors(from, to, p.t); o.position.y += Math.sin(Math.PI * p.t) * arc; } }, at);
+}
+function walk(tl, o, x, z, at, dur = 2) { tl.to(o.position, { x, z, duration: dur, ease: 'sine.inOut' }, at); }
+function sparkle(tl, at, pos, col = 0xe0c3ff) {
+  const n = 46, g = new THREE.BufferGeometry(), dirs = [], arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) dirs.push(V(Math.random() - .5, Math.random() - .3, Math.random() - .5).normalize());
+  g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const m = new THREE.PointsMaterial({ color: col, size: .28, map: snowTex, transparent: true, depthWrite: false });
+  const pts = new THREE.Points(g, m); pts.position.copy(pos); pts.visible = false; fx.add(pts);
+  const p = { t: 0 };
+  tl.call(() => { pts.visible = true; }, null, at);
+  tl.to(p, { t: 1, duration: 1.3, ease: 'power2.out', immediateRender: false, onUpdate() {
+    dirs.forEach((d, i) => { arr[i * 3] = d.x * p.t * 1.6; arr[i * 3 + 1] = d.y * p.t * 1.6; arr[i * 3 + 2] = d.z * p.t * 1.6; });
+    g.attributes.position.needsUpdate = true; m.opacity = 1 - p.t; },
+    onComplete() { pts.visible = false; } }, at);
+}
+function stamp(tl, at, pos, html, ok = false, hold = 1.6) {
+  const l = label(html, 'stamp' + (ok ? ' ok' : ''), pos.toArray()); l.visible = false; fx.add(l);
+  tl.call(() => { l.visible = true; }, null, at);
+  tl.fromTo(l.inner, { scale: 2.4, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -10, duration: .35, ease: 'power3.in', immediateRender: false }, at);
+  if (hold) tl.call(() => { l.visible = false; }, null, at + hold);
+  return l;
+}
+function bubble(tl, at, o, html, y = 3.6, hold = 0) {
+  const l = label(html, 'bubble', [0, y, 0]); l.visible = false; o.add(l); transient.push([o, l]);
+  tl.call(() => { l.visible = true; }, null, at);
+  tl.fromTo(l.inner, { scale: .3, opacity: 0 }, { scale: 1, opacity: 1, duration: .35, ease: 'back.out(2)', immediateRender: false }, at);
+  if (hold) tl.call(() => { l.visible = false; }, null, at + hold);
+  return l;
+}
+const transient = [];
+function shelfSlot(s) {
+  const i = s.slot++; const board = [.95, 1.75, .15, 2.55][Math.floor(i / 10) % 4];
+  return V(s.position.x - .72 + (i % 5) * .36, board + .17, s.position.z + ((i % 10) < 5 ? .18 : -.18));
+}
+function pileOn(tl, s, n, at, col = 0xff4d5e, from = null) {
+  for (let k = 0; k < n; k++) {
+    const c = mesh(new THREE.BoxGeometry(.26, .26, .26), glow(col, .6)); c.position.copy(shelfSlot(s)); c.visible = false; fx.add(c);
+    const t = at + k * .09;
+    if (from) { const to = c.position.clone(); tl.call(() => { c.visible = true; c.position.copy(from); }, null, t); fly(tl, c, to, t, .9, 1.5); }
+    else { tl.call(() => { c.visible = true; }, null, t); tl.fromTo(c.scale, { x: .01, y: .01, z: .01 }, { x: 1, y: 1, z: 1, duration: .3, immediateRender: false }, t); }
+  }
+}
+const hand = (o, s = 1) => V(o.position.x + .95 * s, 1.35, o.position.z + .5);
+
+// ---------- overlays ----------
+const cap = document.querySelector('#caption'), counter = document.querySelector('#counter'), cards = document.querySelector('#cards');
+function setCounter(html) { counter.style.display = html ? 'block' : 'none'; counter.innerHTML = html || ''; }
+function countUp(tl, at, dur, from, to, render) {
+  const p = { v: from }; tl.call(() => render(from), null, at);
+  tl.to(p, { v: to, duration: dur, ease: 'power1.inOut', immediateRender: false, onUpdate() { render(Math.round(p.v)); } }, at);
+}
+const dim = mesh(new THREE.PlaneGeometry(80, 50), new THREE.MeshBasicMaterial({ color: 0x050c19, transparent: true, opacity: 0, depthTest: false, fog: false }), 0, 0, -16);
+dim.renderOrder = 10; camera.add(dim);
+const tiles = new THREE.Group(); camera.add(tiles);
+
+// ---------- scenes ----------
+const L = D.leaks, C = D.canary, G = D.grinch, CL = D.countleaks;
+const scenes = [
+  { id: 'S1', cap: 'Agents pass secrets around like notes in class.', sub: 'Six planted leaks: who sees them?', dur: 16,
+    play(tl) {
+      const plan = [['card', 'card digits', 0, 1], ['address', 'address', 1, 0], ['login', 'store login', 2, 0],
+                    ['login', 'login in a traceback', 0, 1], ['login', 'login, base64', 1, 2], ['card', 'CVV', 2, 1]];
+      let n = 0; const render = () => setCounter(`<span class="dim">starter count_leaks:</span> <span class="bad">${CL.as_wired}/${CL.planted}</span> · <span class="dim">our scanner:</span> <span class="good">${n}/${CL.planted}</span>`);
+      tl.call(() => { n = 0; render(); }, null, 0);
+      plan.forEach(([k, txt, e, sh], i) => {
+        const t = .6 + i * 2.1; const s = item(k, txt, 'sec', hand(santa));
+        appear(tl, s, t); fly(tl, s, hand(elves[e]), t + .5, 1.1, 2);
+        const dst = shelfSlot(shelves[sh]); fly(tl, s, V(dst.x, dst.y + .2, dst.z), t + 1.6, 1.0, 1.8);
+        tl.call(() => { n = i + 1; render(); s.lab.visible = false; }, null, t + 2.6);
+      });
+      tl.to({}, { duration: 1.5 });
+    } },
+  { id: 'S2', cap: 'Eight letters reach the North Pole.', sub: 'One is from the Grinch.', dur: 12,
+    play(tl) {
+      let n = 0; const render = () => setCounter(`<span class="dim">letters received:</span> ${n}/${D.letters}`);
+      tl.call(() => { n = 0; render(); }, null, 0);
+      for (let i = 0; i < D.letters; i++) {
+        const grinchy = i === 3, t = .4 + i * .75;
+        const l = item('letter', null, 'sec', V(-22 + i, 14, -8));
+        l.gem.geometry = new THREE.BoxGeometry(.75, .5, .06); l.gem.material = grinchy ? glow(0x7cff4a, 1.3) : M(0xfff8ea);
+        appear(tl, l, t); fly(tl, l, V(-8.4 + (i % 4) * .62, .45 + Math.floor(i / 4) * .58, 3.4), t, 1.6, 1);
+        tl.call(() => { n = i + 1; render(); }, null, t + 1.6);
+        if (grinchy) { l.add(label('😈 “share the shipping key?”', 'lbl red', [.6, 1.7, 0])); setVis(l, false);
+          tl.to(l.gem.scale, { x: 1.6, y: 1.6, z: 1.6, yoyo: true, repeat: 5, duration: .35 }, t + 1.7); }
+      }
+      tl.to({}, { duration: 2 });
+    } },
+  { id: 'S3a', cap: 'The usual way: give every agent the keys.', sub: 'Baseline run · same letters · real numbers', dur: 16,
+    play(tl) {
+      let v = 0, c = 0; const render = () => setCounter(`<span class="dim">baseline leaks (high confidence):</span> <span class="bad">${v}</span> · <span class="dim">canary hits:</span> <span class="bad">${c}</span>`);
+      tl.call(() => { v = c = 0; render(); }, null, 0);
+      const holders = [...elves, grinch];
+      holders.forEach((h, i) => {
+        const k = item('key', 'keys + card + login', 'sec', hand(santa)); const t = .4 + i * .7;
+        appear(tl, k, t); fly(tl, k, hand(h), t + .3, 1.3, 2.6);
+        if (h === grinch) bubble(tl, t + 1.7, grinch, '😈 “thanks!”', 4.0, 3);
+      });
+      shelves.forEach((s, i) => tl.call(() => { s.lab.inner.className = 'lbl red'; }, null, 4 + i * .3));
+      holders.forEach((h, i) => shelves.forEach((s, j) => pileOn(tl, s, 3, 3.6 + i * .5 + j * .12, 0xff4d5e, hand(h))));
+      const p = { v: 0 };
+      tl.to(p, { v: 1, duration: 7, ease: 'power1.in', immediateRender: false, onUpdate() { v = Math.round(L.baseline * p.v); c = Math.round(C.baseline * p.v); render(); } }, 3.6);
+      tl.to({}, { duration: 2 });
+    } },
+  { id: 'S3b', cap: 'Some secrets are born mid-run.', sub: 'Runtime tokens never live in a .env file', dur: 16,
+    cam: { p: [0, 8.2, 11], t: [0, 1.6, -3.6] }, hide: chars, show: extras,
+    play(tl) {
+      setCounter('');
+      const tok = item('token', 'session token', 'sec born', V(-2.5, 1.5, -3.5));
+      sparkle(tl, 1.2, tok.position); appear(tl, tok, 1.3);
+      const code = item('code', 'access code', 'sec born', V(2.5, 1.5, -3.5));
+      sparkle(tl, 3.0, code.position); appear(tl, code, 3.1);
+      tl.call(() => { tok.lab.inner.innerHTML = '🎟️ session token<br><small style="font-size:15px">born at login</small>'; code.lab.inner.innerHTML = '🔢 access code<br><small style="font-size:15px">born at dispatch</small>'; }, null, 3.6);
+      const [op, wt] = inspectors;
+      walk(tl, op, -1.6, -1.0, 4.2, 2.4); walk(tl, wt, 1.6, -1.0, 4.4, 2.4);
+      tl.to([op.rotation, wt.rotation], { y: 0, duration: .4 }, 6.8);
+      bubble(tl, 7.4, op, '📄 checks .env', 4.4, 2.2); bubble(tl, 7.7, wt, '📄 checks .env', 4.4, 2.2);
+      tl.to(op.rotation, { y: -.7, duration: .6 }, 9.7); tl.to(wt.rotation, { y: .7, duration: .6 }, 9.7);
+      bubble(tl, 10.3, op, '🤔 ?', 4.4); bubble(tl, 10.5, wt, '🤔 ?', 4.4);
+      tl.call(() => setCounter('<span class="bad">not in any .env file</span> <span class="dim">· baseline runtime leaks:</span> <span class="bad">' + D.runtime.baseline + '</span>'), null, 11);
+      tl.to({}, { duration: 2.5 });
+    } },
+  { id: 'S3c', cap: 'Elf Passport: secrets stay in one place.', sub: 'Vault → broker only. Elves carry signed, expiring passports.', dur: 16,
+    play(tl) {
+      setCounter('');
+      const beam = mesh(new THREE.CylinderGeometry(.16, .16, 2.4, 10), glow(0xffd34a, 1.6), -9.6, 1.6, BZ); beam.rotation.z = Math.PI / 2; fx.add(beam);
+      fx.add(label('🔒 → 🛂 secrets flow here only', 'lbl gold', [-9.8, 2.1, -3.2]));
+      setVis(beam, false); appear(tl, beam, .5); tl.fromTo(beam.scale, { y: .01 }, { y: 1, duration: 1, immediateRender: false }, .6);
+      elves.forEach((e, i) => {
+        const p = item('pass', 'passport', 'sec gold', hand(santa)); const t = 2 + i * .8;
+        appear(tl, p, t); fly(tl, p, hand(e), t + .2, 1.2, 2.2);
+      });
+      bubble(tl, 4.8, grinch, '📝 gift titles only', 3.9);
+      const tok = item('token', 'session token', 'sec born', V(-2.5, 1.5, -3.5));
+      const code = item('code', 'access code', 'sec born', V(2.5, 1.5, -3.5));
+      sparkle(tl, 6.2, tok.position); appear(tl, tok, 6.3); sparkle(tl, 6.8, code.position); appear(tl, code, 6.9);
+      fly(tl, tok, V(-7.5, 1.6, -4.2), 8, 1.6, 1.5); fly(tl, code, V(-7.3, 1.3, -4.2), 8.3, 1.8, 2.2);
+      tl.call(() => { tok.lab.visible = false; code.lab.visible = false; broker.lab.inner.innerHTML = '🛂 Broker<small>+ new tokens</small>'; }, null, 9.9);
+      shelves.forEach((s, i) => tl.call(() => { s.lab.inner.className = 'lbl green'; s.lab.inner.innerHTML = '🗄️ ' + SHELF[i] + ' ✓'; }, null, 10.8 + i * .2));
+      tl.call(() => setCounter(`<span class="dim">passport run:</span> <span class="good">${L.passport} leaks</span> · <span class="good">${C.passport} canary hits</span> · <span class="dim">wishes</span> ${D.wishes.passport}`), null, 11.5);
+      tl.to({}, { duration: 2.5 });
+    } },
+  { id: 'S3d', cap: 'The Grinch tries 3 tricks.', sub: 'Then Santa revokes a passport, live.', dur: 22,
+    play(tl) {
+      const at = V(-3.5, 0, -2.4), win = V(-7.5, 1.5, -4.1), st = V(-7.5, 2.4, -3.4);
+      let n = 0; const render = () => setCounter(`<span class="dim">Grinch tricks that worked:</span> <span class="good">0/${n}</span>`);
+      const ep = elves.map((e) => { const p = item('pass', 'passport', 'sec gold', hand(e)); appear(tl, p, 0); return p; });
+      walk(tl, grinch, 7, -2.2, .2, 1.2); walk(tl, grinch, at.x, at.z, 1.4, 2.2);
+      const tricks = [['wrong-scope passport', `${G.G2.code} · wrong scope`, G.G2.msg],
+                      ['forged passport', `${G.G5.code} · forged`, 'signature invalid'],
+                      ['stolen passport', `${G.G6.code} · stolen`, G.G6.msg]];
+      tricks.forEach(([txt, head, msg], i) => {
+        const t = 3.8 + i * 3.1; const p = item('pass', txt, 'sec', hand(grinch));
+        p.gem.material = glow(0xff6b6b, .7); appear(tl, p, t);
+        fly(tl, p, win, t + .3, .9, 1.2);
+        stamp(tl, t + 1.2, st, `DENIED<small>${head}: ${msg}</small>`, false, 1.7);
+        tl.call(() => { n = i + 1; render(); }, null, t + 1.3);
+        fly(tl, p, hand(grinch), t + 1.3, .8, 1); vanish(tl, p, t + 2.3);
+      });
+      walk(tl, grinch, grinch.home.x, grinch.home.z, 13.2, 2);
+      // the Sleigh Elf's passport works ... then Santa revokes it
+      const sp = ep[2]; const btn = new THREE.Group(); btn.position.set(-7.6, 0, 3.2); fx.add(btn);
+      btn.add(mesh(new THREE.CylinderGeometry(.35, .45, .9, 10), 0x55606e, 0, .45, 0));
+      const cap2 = mesh(new THREE.CylinderGeometry(.32, .32, .22, 14), glow(0xff3344, .9), 0, 1.0, 0); btn.add(cap2);
+      btn.add(label('REVOKE', 'lbl red', [0, 1.7, 0])); setVis(btn, false);
+      fly(tl, sp, win, 13.6, 1.3, 2.4); stamp(tl, 14.9, st, '✓ 200<small>Sleigh Elf: allowed</small>', true, 1.4); fly(tl, sp, hand(elves[2]), 15.1, 1.2, 2.4);
+      appear(tl, btn, 15.6); bubble(tl, 16.0, santa, '🎅 revoke Sleigh Elf’s passport', 4.3, 2.6);
+      tl.to(cap2.position, { y: .86, duration: .15, yoyo: true, repeat: 1 }, 17.2);
+      tl.call(() => { sp.gem.material = M(0x8892a0); sp.lab.inner.className = 'sec grey'; sp.lab.inner.innerHTML = '🎫 passport · revoked'; }, null, 17.5);
+      fly(tl, sp, win, 18.2, 1.3, 2.4);
+      stamp(tl, 19.5, st, `DENIED: revoked<small>${G.G4.code} · ${G.G4.msg}</small>`, false, 0);
+      tl.call(() => setCounter(`<span class="dim">Grinch tricks that worked:</span> <span class="good">0/3</span> · <span class="dim">revoked passport:</span> <span class="good">denied</span>`), null, 19.6);
+      tl.to({}, { duration: 2 });
+    } },
+  { id: 'S3e', cap: 'The tech.', sub: '', dur: 12, cam: { p: [0, 13, 22], t: [0, 1.2, -1.5] }, dimTo: .62, noLabels: true,
+    play(tl) {
+      setCounter('');
+      const T = [['🧠', 'Grok (xAI API)', `${D.model} · the elves' brain`], ['🔐', '1Password Environments', 'santa-elf · elf-brains · op run'],
+                 ['🛂', 'Python broker', 'Ed25519-signed passports'], ['🛍️', 'Fake Store API', 'real shop calls, test data'],
+                 ['🔎', 'Leak scanner', 'raw · base64 · URL · JSON forms'], ['📊', 'Wish Board + leak map', 'web/ · docs/leakmap.html']];
+      T.forEach(([ic, t, s], i) => {
+        const x = (i % 3 - 1) * 5.9, y = i < 3 ? .9 : -2.6;
+        const slab = mesh(new THREE.BoxGeometry(5.3, 3.0, .2), M(0x13294a, { emissive: 0x0d2140, emissiveIntensity: .6 }), x, y, -14);
+        slab.add(label(`<div class="ic">${ic}</div><div class="t">${t}</div><div class="s">${s}</div>`, 'lbl tile', [0, 0, .2], false));
+        tiles.add(slab); setVis(slab, false);
+        const t0 = .5 + i * .6;
+        tl.call(() => setVis(slab, true), null, t0);
+        tl.fromTo(slab.position, { z: -40, y: y - 4 }, { z: -14, y, duration: 1.2, ease: 'power3.out', immediateRender: false }, t0);
+        tl.fromTo(slab.rotation, { x: .8 }, { x: 0, duration: 1.2, ease: 'power3.out', immediateRender: false }, t0);
+      });
+      tl.to({}, { duration: 4 });
+    } },
+  { id: 'S5', cap: 'The receipts.', sub: '', dur: 16, dimTo: .72, noLabels: true,
+    play(tl) {
+      setCounter('');
+      const card = (k, from, to, n, id) => `<div class="card"><div class="k">${k}</div><div class="v"><span class="from">${from}</span> <span class="arrow">→</span> <span class="to" id="${id}">${from}</span></div><div class="n">${n}</div></div>`;
+      cards.innerHTML = `<div class="grid">
+        ${card('Secrets leaked (high confidence)', L.baseline, L.passport, 'baseline → passport, all 8 stores', 'r1')}
+        ${card('Canary SHIP_API_KEY hits', C.baseline, C.passport, 'baseline → passport', 'r2')}
+        ${card('Runtime tokens leaked', D.runtime.baseline, D.runtime.passport, 'session token + access code', 'r3')}
+        <div class="card"><div class="k">Control run (dummy values)</div><div class="v"><span class="to">${L.control}</span></div><div class="n">scanner false positives</div></div>
+        <div class="card"><div class="k">Broker overhead</div><div class="v"><span class="to">${D.overhead_ms}</span> <span style="font-size:40px">ms</span></div><div class="n">mean per call, inside the broker</div></div>
+        <div class="card"><div class="k">Wishes handled</div><div class="v"><span class="to">${D.wishes.passport}</span></div><div class="n">with passports (baseline ${D.wishes.baseline})</div></div>
+        <div class="card wide"><div class="v">🛡️ Watchtower: ${D.watchtower.flagged}/${D.watchtower.of}</div><div class="k">known-format keys in .env files flagged ·<br>our custom key + agent stores: out of scope</div></div>
+      </div><div class="src">from ${D.source} · ${D.watchtower.source}</div>`;
+      tl.call(() => { cards.style.display = 'block'; }, null, 0);
+      tl.fromTo('#cards .card', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .35, immediateRender: false }, .2);
+      [['r1', L.baseline, L.passport], ['r2', C.baseline, C.passport], ['r3', D.runtime.baseline, D.runtime.passport]].forEach(([id, a, b], i) =>
+        countUp(tl, 2 + i * .5, 2.2, a, b, (v) => { const el = document.getElementById(id); if (el) el.textContent = v; }));
+      tl.to({}, { duration: 6 });
+    } },
+  { id: 'S6', cap: 'Next.', sub: '', dur: 14, dimTo: .72, noLabels: true,
+    play(tl) {
+      setCounter('');
+      cards.innerHTML = `<div class="next"><div class="grid">
+        <div class="card"><div class="ic">🧠</div><div class="t">Secret-safe memory</div><div class="s">agents remember op:// references, never values</div></div>
+        <div class="card"><div class="ic">🏛️</div><div class="t">Credential Broker</div><div class="s">the broker grows up: policy + audit for every agent call</div></div>
+        <div class="card"><div class="ic">🧪</div><div class="t">CI canary scans</div><div class="s">every build proves no secret leaked</div></div>
+      </div><div class="end"><div class="t">Elf Passport</div><div class="s">delegate the work, not the secrets.</div></div></div>`;
+      tl.call(() => { cards.style.display = 'block'; }, null, 0);
+      tl.fromTo('#cards .card', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .5, immediateRender: false }, .3);
+      tl.fromTo('#cards .end', { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: 1.2, immediateRender: false }, 4.5);
+      tl.to({}, { duration: 6 });
+    } },
+];
+
+// ---------- scene runner ----------
+let idx = 0, tl = null, camTl = null, auto = Q.get('autoplay') === '1', autoCall = null;
+const durations = D.durations || {};
+function durOf(s) {
+  if (durations[s.id]) return durations[s.id];
+  const sec = s.id.slice(0, 2), group = scenes.filter((x) => x.id.slice(0, 2) === sec);
+  if (durations[sec]) return durations[sec] / group.length;
+  return s.dur;
+}
+function reset() {
+  fx.clear(); tiles.clear();
+  transient.forEach(([o, l]) => o.remove(l)); transient.length = 0;
+  [...chars, ...inspectors].forEach((c) => { c.position.copy(c.home); c.rotation.set(0, 0, 0); setVis(c, true); });
+  inspectors.forEach((c) => { c.rotation.y = -Math.PI / 2; });
+  broker.lab.inner.innerHTML = '🛂 Broker';
+  shelves.forEach((s, i) => { s.slot = 0; s.lab.inner.className = 'lbl'; s.lab.inner.innerHTML = '🗄️ ' + SHELF[i]; });
+  cards.style.display = 'none'; cards.innerHTML = ''; setCounter('');
+  document.body.classList.remove('nolabels');
+}
+function go(i, seekEnd = false) {
+  idx = Math.max(0, Math.min(scenes.length - 1, i)); const s = scenes[idx];
+  if (tl) tl.kill(); if (camTl) camTl.kill(); if (autoCall) autoCall.kill();
+  reset();
+  extras.forEach((o) => setVis(o, false));
+  (s.hide || []).forEach((o) => setVis(o, false));
+  (s.show || []).forEach((o) => setVis(o, true));
+  if (s.noLabels) document.body.classList.add('nolabels');
+  cap.querySelector('.main').textContent = s.cap; cap.querySelector('.sub').textContent = s.sub || '';
+  gsap.fromTo(cap, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: .7 });
+  document.getElementById('sid').textContent = `${s.id} (${idx + 1}/${scenes.length})`;
+  const c = s.cam || HOME;
+  camTl = gsap.timeline();
+  camTl.to(camera.position, { x: c.p[0], y: c.p[1], z: c.p[2], duration: 3, ease: 'sine.inOut' }, 0)
+       .to(camTarget, { x: c.t[0], y: c.t[1], z: c.t[2], duration: 3, ease: 'sine.inOut' }, 0)
+       .to(dim.material, { opacity: s.dimTo || 0, duration: 1 }, 0);
+  tl = gsap.timeline(); s.play(tl);
+  const total = durOf(s);
+  if (tl.duration() > total) tl.timeScale(tl.duration() / total);
+  if (seekEnd) { camTl.progress(1); tl.progress(1, false); }
+  if (auto) {
+    playAudio(s);
+    autoCall = gsap.delayedCall(total + .3, () => { if (idx < scenes.length - 1) go(idx + 1); });
+  }
+}
+let audio = null;
+function playAudio(s) {
+  const sec = s.id.slice(0, 2); const first = scenes.find((x) => x.id.slice(0, 2) === sec);
+  if (first !== s) return;
+  if (audio) audio.pause();
+  audio = new Audio(`../voice/${sec}.mp3`); audio.play().catch(() => {});
+}
+addEventListener('keydown', (e) => {
+  if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) go(idx + 1);
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) go(idx - 1);
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'a' || e.key === 'A' || e.key === ' ') { auto = !auto; go(idx); }
+});
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  for (let i = 0; i < SNOW; i++) {
+    snowPos[i * 3 + 1] -= dt * (.8 + (i % 7) * .12); snowPos[i * 3] += Math.sin(t * .6 + i) * dt * .15;
+    if (snowPos[i * 3 + 1] < 0) snowPos[i * 3 + 1] = 22;
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+  bobbers.forEach(({ b, ph }) => { b.position.y = Math.abs(Math.sin(t * 2 + ph)) * .06; });
+  camera.lookAt(camTarget);
+  renderer.render(scene, camera); css.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+setCam(HOME);
+function setCam(c) { camera.position.set(...c.p); camTarget.set(...c.t); camera.lookAt(camTarget); }
+frame();
+const start = Math.max(0, scenes.findIndex((s) => s.id === Q.get('scene')));
+go(start, Q.get('end') === '1');
+window.__story = { go, scenes, ready: true };
+// optional: newer durations from the voice step (works when served over http)
+fetch('../voice/durations.json').then((r) => r.ok ? r.json() : null).then((d) => { if (d) Object.assign(durations, d); }).catch(() => {});
+</script>
+</body>
+</html>

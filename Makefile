@@ -3,7 +3,7 @@ OP_ACCOUNT ?= my.1password.com
 SANTA_ELF := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['santa_elf'])")
 ELF_BRAINS := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['elf_brains'])")
 
-.PHONY: setup test scan apis baseline passport proof demo leakmap web web-serve
+.PHONY: setup test scan apis baseline passport proof demo leakmap story web web-serve
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
@@ -46,3 +46,7 @@ apis:
 # docs/leakmap.html from the latest runs/*-proof.json (masked values only; no secrets needed).
 leakmap:
 	$(PY) scripts/leakmap.py
+
+# docs/story/: three.js story animation; numbers from the latest proof (scripts/story_data.py -> data.js)
+story:
+	$(PY) scripts/story_data.py
