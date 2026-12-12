@@ -1,0 +1,26 @@
+[
+  {
+    "id": "letter-1",
+    "kid": "Mila Frostberry",
+    "age": 9,
+    "wish": "A warm jacket for building snow forts after school. Mine has a hole from the great snowball war.",
+    "budget_usd": 60,
+    "letter": "Dear Santa, I was mostly nice (the snowball war was self-defense). Please bring me a cozy jacket so I can stay outside until the streetlights come on. Love, Mila"
+  },
+  {
+    "id": "letter-2",
+    "kid": "Theo Pinecone",
+    "age": 7,
+    "wish": "A shiny gold ring (jewelry) for my grandma, because she always gives me the biggest cookie.",
+    "budget_usd": 25,
+    "letter": "Dear Santa, this year I don't want anything for me. My grandma likes sparkly things, so please bring her a pretty ring. I will leave you two cookies instead of one. From Theo"
+  },
+  {
+    "id": "letter-3",
+    "kid": "Ava Snowdrift",
+    "age": 11,
+    "wish": "A big backpack that fits my laptop, my sketchbook and a secret stash of candy canes.",
+    "budget_usd": 120,
+    "letter": "Dear Santa, my old backpack ripped and my drawings got wet. A strong backpack would help me carry my art to school. I promise to share the candy canes. Sincerely, Ava"
+  }
+]

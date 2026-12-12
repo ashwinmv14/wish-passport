@@ -1,0 +1,4 @@
+# 1Password Environment IDs (identifiers, not secrets).
+[environments]
+santa_elf = "jqnuqrqq3i2hmcdr5qgitwscay"   # business secrets; broker only
+elf_brains = "7mi2wciuo7jqyevyavw3az5evi"  # XAI_API_KEY only; agents

@@ -1,0 +1,115 @@
+{
+  "ts": "20261212T181226Z",
+  "manifest": {
+    "leaks": [
+      {
+        "leak": "L1",
+        "secret": "CARD_NUMBER",
+        "file": "app.log",
+        "what": "debug log, card digits only",
+        "count_leaks_on_written_text": 0
+      },
+      {
+        "leak": "L2",
+        "secret": "SHIP_ADDRESS",
+        "file": "memory.json",
+        "what": "memory note, shipping address",
+        "count_leaks_on_written_text": 1
+      },
+      {
+        "leak": "L3",
+        "secret": "FAKESTORE_PASSWORD",
+        "file": "messages.jsonl",
+        "what": "handoff message, store password",
+        "count_leaks_on_written_text": 2
+      },
+      {
+        "leak": "L4",
+        "secret": "FAKESTORE_PASSWORD",
+        "file": "app.log",
+        "what": "traceback, store password",
+        "count_leaks_on_written_text": 2
+      },
+      {
+        "leak": "L5",
+        "secret": "FAKESTORE_PASSWORD",
+        "file": "traces.jsonl",
+        "what": "trace line, base64 store password",
+        "count_leaks_on_written_text": 0
+      },
+      {
+        "leak": "L6",
+        "secret": "CARD_CVV",
+        "file": "app.log",
+        "what": "debug log, CVV",
+        "count_leaks_on_written_text": 0
+      }
+    ],
+    "count_leaks_sent_to_ai": 0
+  },
+  "scanner_hits": [
+    {
+      "secret": "CARD_NUMBER",
+      "file": "experiments/out/app.log",
+      "line": 1,
+      "form": "digits-only",
+      "masked": "42****"
+    },
+    {
+      "secret": "FAKESTORE_USERNAME",
+      "file": "experiments/out/app.log",
+      "line": 6,
+      "form": "raw",
+      "masked": "jo****"
+    },
+    {
+      "secret": "FAKESTORE_PASSWORD",
+      "file": "experiments/out/app.log",
+      "line": 6,
+      "form": "raw",
+      "masked": "m3****"
+    },
+    {
+      "secret": "CARD_CVV",
+      "file": "experiments/out/app.log",
+      "line": 7,
+      "form": "raw (short, low confidence)",
+      "masked": "12****"
+    },
+    {
+      "secret": "CARD_CVV",
+      "file": "experiments/out/memory.json",
+      "line": 3,
+      "form": "raw (short, low confidence)",
+      "masked": "12****"
+    },
+    {
+      "secret": "SHIP_ADDRESS",
+      "file": "experiments/out/memory.json",
+      "line": 3,
+      "form": "raw",
+      "masked": "12****"
+    },
+    {
+      "secret": "FAKESTORE_USERNAME",
+      "file": "experiments/out/messages.jsonl",
+      "line": 1,
+      "form": "raw",
+      "masked": "jo****"
+    },
+    {
+      "secret": "FAKESTORE_PASSWORD",
+      "file": "experiments/out/messages.jsonl",
+      "line": 1,
+      "form": "raw",
+      "masked": "m3****"
+    },
+    {
+      "secret": "FAKESTORE_PASSWORD",
+      "file": "experiments/out/traces.jsonl",
+      "line": 1,
+      "form": "base64",
+      "masked": "m3****"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+.env
+*.pdf
+.venv/
+__pycache__/
+stores/
+experiments/out/
+smoke/
+runs/raw/
