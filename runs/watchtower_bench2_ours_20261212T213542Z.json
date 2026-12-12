@@ -1,0 +1,129 @@
+{
+  "ts": "20261212T213542Z",
+  "folders": [
+    "~/projects/watchtower-bench2",
+    "~/code/watchtower-bench3"
+  ],
+  "fake_values": {
+    "GITHUB_TOKEN": "gh****",
+    "STRIPE_SECRET_KEY": "sk****",
+    "AWS_ACCESS_KEY_ID": "AK****",
+    "AWS_SECRET_ACCESS_KEY": "Fo****",
+    "OPENAI_API_KEY": "sk****",
+    "DATABASE_URL": "po****"
+  },
+  "cases": [
+    {
+      "case": "V2",
+      "path": "~/projects/watchtower-bench2/.env",
+      "ours_flagged": [
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "DATABASE_URL",
+        "GITHUB_TOKEN",
+        "OPENAI_API_KEY",
+        "STRIPE_SECRET_KEY"
+      ],
+      "ours_hits": [
+        {
+          "secret": "GITHUB_TOKEN",
+          "where": "watchtower-bench2/.env:2",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "gh****"
+        },
+        {
+          "secret": "STRIPE_SECRET_KEY",
+          "where": "watchtower-bench2/.env:4",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "AWS_ACCESS_KEY_ID",
+          "where": "watchtower-bench2/.env:6",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "AK****"
+        },
+        {
+          "secret": "AWS_SECRET_ACCESS_KEY",
+          "where": "watchtower-bench2/.env:8",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "Fo****"
+        },
+        {
+          "secret": "OPENAI_API_KEY",
+          "where": "watchtower-bench2/.env:10",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "DATABASE_URL",
+          "where": "watchtower-bench2/.env:12",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "po****"
+        }
+      ]
+    },
+    {
+      "case": "V3",
+      "path": "~/code/watchtower-bench3/.env",
+      "ours_flagged": [
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "DATABASE_URL",
+        "GITHUB_TOKEN",
+        "OPENAI_API_KEY",
+        "STRIPE_SECRET_KEY"
+      ],
+      "ours_hits": [
+        {
+          "secret": "GITHUB_TOKEN",
+          "where": "watchtower-bench3/.env:2",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "gh****"
+        },
+        {
+          "secret": "STRIPE_SECRET_KEY",
+          "where": "watchtower-bench3/.env:4",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "AWS_ACCESS_KEY_ID",
+          "where": "watchtower-bench3/.env:6",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "AK****"
+        },
+        {
+          "secret": "AWS_SECRET_ACCESS_KEY",
+          "where": "watchtower-bench3/.env:8",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "Fo****"
+        },
+        {
+          "secret": "OPENAI_API_KEY",
+          "where": "watchtower-bench3/.env:10",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "DATABASE_URL",
+          "where": "watchtower-bench3/.env:12",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "po****"
+        }
+      ]
+    }
+  ]
+}

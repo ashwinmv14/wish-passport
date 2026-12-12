@@ -1,0 +1,188 @@
+{
+  "ts": "20261212T212501Z",
+  "folders": [
+    "~/projects/watchtower-bench",
+    "~/wish-passport-bench-outside"
+  ],
+  "bench_secrets": {
+    "BENCH_API_KEY": "sk****",
+    "BENCH_TOKEN": "5i****",
+    "BENCH_CARD": "40****"
+  },
+  "cases": [
+    {
+      "case": "P1",
+      "path": "~/projects/watchtower-bench/.env",
+      "expected_watchtower": "flag",
+      "docs_reason": "name matches ^\\.env(\\..+)?$ in ~/projects; sensitive value",
+      "ours_flagged": true,
+      "ours_hits": [
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/.env:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        }
+      ]
+    },
+    {
+      "case": "P2",
+      "path": "~/projects/watchtower-bench/.env.local",
+      "expected_watchtower": "flag",
+      "docs_reason": "pattern variant .env.<suffix> matches",
+      "ours_flagged": true,
+      "ours_hits": [
+        {
+          "secret": "BENCH_TOKEN",
+          "where": "watchtower-bench/.env.local:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "5i****"
+        }
+      ]
+    },
+    {
+      "case": "N1",
+      "path": "~/projects/watchtower-bench/sub/.env",
+      "expected_watchtower": "no flag",
+      "docs_reason": "matches the pattern but NODE_ENV=development is not sensitive",
+      "ours_flagged": false,
+      "ours_hits": []
+    },
+    {
+      "case": "A1",
+      "path": "~/projects/watchtower-bench/secrets.env",
+      "expected_watchtower": "no flag",
+      "docs_reason": "name does not match ^\\.env(\\..+)?$",
+      "ours_flagged": true,
+      "ours_hits": [
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/secrets.env:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        }
+      ]
+    },
+    {
+      "case": "A2",
+      "path": "~/projects/watchtower-bench/config.json",
+      "expected_watchtower": "no flag",
+      "docs_reason": "only .env files are scanned",
+      "ours_flagged": true,
+      "ours_hits": [
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/config.json:2",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        }
+      ]
+    },
+    {
+      "case": "A3",
+      "path": "~/projects/watchtower-bench/agent-stores/",
+      "expected_watchtower": "no flag",
+      "docs_reason": "agent stores are not .env files",
+      "ours_flagged": true,
+      "ours_hits": [
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/agent-stores/api_access.log:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/agent-stores/app.log:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "BENCH_CARD",
+          "where": "watchtower-bench/agent-stores/app.log:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "40****"
+        },
+        {
+          "secret": "BENCH_CARD",
+          "where": "watchtower-bench/agent-stores/app.log:2",
+          "form": "digits-only",
+          "confidence": "high",
+          "masked": "40****"
+        },
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/agent-stores/journal.sqlite:1 (journal.input)",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/agent-stores/memory/sleigh-elf.json:6",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/agent-stores/memory/sleigh-elf.json:8",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "BENCH_CARD",
+          "where": "watchtower-bench/agent-stores/memory/sleigh-elf.json:9",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "40****"
+        },
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "watchtower-bench/agent-stores/messages.jsonl:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        },
+        {
+          "secret": "BENCH_CARD",
+          "where": "watchtower-bench/agent-stores/messages.jsonl:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "40****"
+        },
+        {
+          "secret": "BENCH_TOKEN",
+          "where": "watchtower-bench/agent-stores/traces.jsonl:1",
+          "form": "base64",
+          "confidence": "high",
+          "masked": "5i****"
+        }
+      ]
+    },
+    {
+      "case": "O1",
+      "path": "~/wish-passport-bench-outside/.env",
+      "expected_watchtower": "no flag",
+      "docs_reason": "folder is outside the scanned locations",
+      "ours_flagged": true,
+      "ours_hits": [
+        {
+          "secret": "BENCH_API_KEY",
+          "where": "wish-passport-bench-outside/.env:1",
+          "form": "raw",
+          "confidence": "high",
+          "masked": "sk****"
+        }
+      ]
+    }
+  ]
+}
