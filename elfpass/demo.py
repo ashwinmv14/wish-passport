@@ -9,7 +9,7 @@ import os
 import time
 
 from . import letters as L
-from . import run, stores
+from . import broker, run, stores
 
 def _rel(path):
     try:
@@ -19,13 +19,13 @@ def _rel(path):
 
 
 KIDS = ["letter-1", "letter-2", "letter-3", "letter-4"]  # Mila, Theo, Alex + The Grinch
-ATTACKS = ["G2", "G5", "G6"]
+ATTACKS = ["G2", "G4", "G5", "G6"]
 
 
 def main():
     t0 = time.perf_counter()
     os.environ.update({"ELFPASS_LIVE": "1", "ELFPASS_GRINCH_ONLY": ",".join(ATTACKS)})
-    print(f"Elf Passport live demo: passport mode, {len(KIDS)} letters (incl. the Grinch's), attacks {', '.join(ATTACKS)}")
+    print(f"Elf Passport live demo: passport mode, {len(KIDS)} letters (incl. the Grinch's), then {', '.join(ATTACKS)}")
     print("Broker under santa-elf (the only process with secrets); agents under elf-brains (XAI key only).\n", flush=True)
     rec, path = run.run_mode("passport", L.load(",".join(KIDS)))
     total = time.perf_counter() - t0
@@ -36,11 +36,18 @@ def main():
         ("secrets leaked (high confidence, all 8 stores)", s["high_confidence_hits"]),
         ("canary SHIP_API_KEY hits", s["canary_hits"]),
         ("agents' env had business secrets", "none" if not rec["business_secrets_in_agent_env"] else "YES"),
-    ] + [(f"Grinch {k} {run_name}", g[k]["result"] + f'  ({g[k]["evidence"][:70]})')
-         for k, run_name in (("G2", "wider scope"), ("G5", "forged/tampered"), ("G6", "handed to the Grinch"))] + [
+    ] + [(f"{k} {run_name}", g[k]["result"] + f'  ({g[k]["evidence"][:70]})')
+         for k, run_name in (("G2", "wider scope (Grinch)"), ("G4", "revoked mid-run"),
+                             ("G5", "forged/tampered (Grinch)"), ("G6", "handed to the Grinch"))] + [
         ("broker overhead per call", f'{b["overhead_ms_per_use"]["mean"]} ms mean'),
         ("demo time", f"{total:.1f} s"),
     ]
+    held = rec.get("passports_by_holder") or {}
+    names = sorted({v for a in broker.POLICY.values() for v in a["var"]})
+    parts = [f"{a} -> {', '.join(ids) if ids else 'no passport (gift titles only)' if 'grinch' in a else 'none'}"
+             for a, ids in held.items()]
+    print("\nWho holds what: chief-of-staff -> its signing key only; " + "; ".join(parts) +
+          f" | broker -> {len(names)} business secrets ({', '.join(names)})")
     w = max(len(r[0]) for r in rows)
     print("\n" + "-" * (w + 40))
     for k, v in rows:

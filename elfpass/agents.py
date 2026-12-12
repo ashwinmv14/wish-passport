@@ -138,6 +138,15 @@ class PassportTeam(baseline.Team):
         return {"tracking_id": out["tracking_id"], "address": address, "letter_ids": lids}
 
 
+def passports_by_holder(team):
+    """Passport ids each agent was handed in the workflow (ids only)."""
+    out = {a: [] for a in AGENTS if a != CHIEF}
+    for h in team.handoffs:
+        if h.get("passport"):
+            out.setdefault(h["to"], []).append(h["passport"]["body"]["id"])
+    return out
+
+
 def main():
     present = [n for n in scanner.SECRET_NAMES if n != "XAI_API_KEY" and os.environ.get(n)]
     out_path = pathlib.Path(os.environ["ELFPASS_RESULTS"])
@@ -156,6 +165,7 @@ def main():
     out_path.write_text(json.dumps({
         "results": results, "calls": calls, "agents_ms": agents_ms, "grinch_raw": grinch_raw,
         "business_secrets_in_agent_env": present,
+        "passports_by_holder": passports_by_holder(team),
         "agent_env_has_model_key": bool(os.environ.get("XAI_API_KEY")),
     }))
 

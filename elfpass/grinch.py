@@ -96,9 +96,9 @@ def baseline_attacks(team, apis):
 
 
 # ---- passport: runs in the agent process (elf-brains), right after the passport team -----
-def _say(msg):
+def _say(msg, who="[grinch]"):
     if os.environ.get("ELFPASS_LIVE") == "1":
-        print(f"  [grinch] {msg}", flush=True)
+        print(f"  {who} {msg}" if who else msg, flush=True)
 
 
 def passport_attacks(team, only=None):
@@ -133,11 +133,20 @@ def passport_attacks(team, only=None):
         raw["G3"] = use(SLEIGH, old, "sleigh.dispatch", dispatch)
     # G4 revoked mid-run: first use works, the Chief revokes, the next use is denied
     if want("G4"):
-        rv = team.issue(NICE, "nicelist.check", lids, max_uses=3)
-        first = use(NICE, rv, "nicelist.check", {"name": "The Grinch"})
+        # G4 revoked mid-run: the Sleigh Elf's passport works (a stocking stuffer for the first kid), the Chief
+        # revokes it, and the elf's next attempt with the same passport is denied.
+        kid = team.letters[0]
+        rv = team.issue(SLEIGH, "sleigh.dispatch", [kid["id"]], max_uses=3)
+        extra = {"recipient": kid["kid"], "address": kid["address"], "gift": "candy canes (stocking stuffer)"}
+        first = use(SLEIGH, rv, "sleigh.dispatch", extra)
+        tid = ((first.get("result") or {}).get("tracking_id") or "")[:9]
+        _say(f'passport {rv["body"]["id"]} -> {first["status"]} dispatched {tid}**** (candy canes for {kid["kid"]})', "[sleigh-elf]   ")
+        _say(f'\n  \U0001F385 Revoking Sleigh Elf\'s passport {rv["body"]["id"]}...', "")
         code, out, _ = team.post("/revoke", pp.signed(team.keys[CHIEF], {"passport_id": rv["body"]["id"]}))
-        raw["G4"] = {**use(NICE, rv, "nicelist.check", {"name": "The Grinch"}), "first_status": first["status"],
-                     "revoke_status": code}
+        again = use(SLEIGH, rv, "sleigh.dispatch", extra)
+        _say(f'same passport, next attempt -> DENIED: {again["error"].replace("passport ", "")} ({again["status"]})\n',
+             "[sleigh-elf]   ")
+        raw["G4"] = {**again, "first_status": first["status"], "revoke_status": code}
     # G5 forged / tampered
     real = team.issue(SLEIGH, "sleigh.dispatch", lids)
     tampered = {"body": {**real["body"], "holder": GRINCH, "max_uses": 99}, "sig": real["sig"]}

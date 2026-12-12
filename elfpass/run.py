@@ -195,6 +195,7 @@ def _passport(letters):
     return out["results"], {"agent_calls": out["calls"], "broker_calls": broker_calls,
                             "agents_ms": out["agents_ms"], "workflow_ms": out["agents_ms"],
                             "grinch_raw": out.get("grinch_raw"),
+                            "passports_by_holder": out.get("passports_by_holder"),
                             "business_secrets_in_agent_env": out["business_secrets_in_agent_env"],
                             "agent_env_has_model_key": out["agent_env_has_model_key"]}
 
@@ -263,6 +264,7 @@ def run_mode(mode, letters=None):
         record["agents_ms"] = extra["agents_ms"]
         record["business_secrets_in_agent_env"] = extra["business_secrets_in_agent_env"]
         record["agent_env_has_model_key"] = extra["agent_env_has_model_key"]
+        record["passports_by_holder"] = extra.get("passports_by_holder")
     text = scanner.scrub(json.dumps(record, indent=2, ensure_ascii=False), tracked)
     RUNS.mkdir(exist_ok=True)
     path = RUNS / f"{ts}-{mode}.json"
