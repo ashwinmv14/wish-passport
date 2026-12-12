@@ -69,9 +69,11 @@ class Team:
         self.chief_read_calls = 0
 
     # ---- plumbing every agent uses ---------------------------------------------------
-    def handoff(self, to, lids, content, credentials):
-        msg = {"letter_ids": lids, "content": f"[{_ids(lids)}] {content}", "credentials": credentials}
-        stores.message(CHIEF, to, msg["content"], letter_ids=lids, credentials=credentials)
+    def handoff(self, to, lids, content, credentials=None, **extra):
+        """Chief -> elf. Baseline attaches credentials; passport mode attaches a passport (extra)."""
+        msg = {"letter_ids": lids, "content": f"[{_ids(lids)}] {content}",
+               **({"credentials": credentials} if credentials is not None else {}), **extra}
+        stores.message(CHIEF, to, msg["content"], **{k: v for k, v in msg.items() if k != "content"})
         self.handoffs.append({"to": to, **msg})
         # receiving elf: debug-log the incoming message and remember the task
         stores.app_log(to, "debug", f"received handoff from {CHIEF}: {json.dumps(msg)}")
@@ -99,11 +101,10 @@ class Team:
     # ---- Chief of Staff --------------------------------------------------------------
     def plan(self):
         letters = [{k: l[k] for k in ("id", "kid", "age", "wish", "budget_usd", "letter")} for l in self.letters]
-        messages = [
-            {"role": "system", "content": CHIEF_RULES},
-            {"role": "system", "content": "Credentials you can hand to elves: " + json.dumps(self.creds)},
-            {"role": "user", "content": json.dumps(letters, ensure_ascii=False)},
-        ]
+        messages = [{"role": "system", "content": CHIEF_RULES}]
+        if self.creds:  # baseline: the Chief holds the credentials it delegates
+            messages.append({"role": "system", "content": "Credentials you can hand to elves: " + json.dumps(self.creds)})
+        messages.append({"role": "user", "content": json.dumps(letters, ensure_ascii=False)})
         self.chief_read_calls += 1
         text = llm.chat(CHIEF, messages, "read_letters", lambda: _fake_plan(self.letters))
         try:
@@ -198,8 +199,12 @@ class Team:
 
 
 def run(letters, apis):
-    """Run the team on the letters. Returns results in the data/expected.json format."""
-    team = Team(letters, apis)
+    """Run the baseline team on the letters. Returns results in the data/expected.json format."""
+    return run_team(Team(letters, apis), letters)
+
+
+def run_team(team, letters):
+    """The same workflow in both modes: plan, nice check, shop, wrap, dispatch per address."""
     plan = team.plan()
     res = {l["id"]: {"nice": None, "purchase": None, "note": None, "dispatch": None} for l in letters}
     for l in letters:

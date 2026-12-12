@@ -7,6 +7,7 @@ stores/traces.jsonl        tracing spans
 stores/journal.sqlite      step journal (step, input, output); input is written BEFORE the step runs
 stores/app.log             application log
 stores/api_access.log      access log of the local APIs
+stores/broker.log          broker decisions and timings (passport mode)
 
 Every writer appends. wipe() starts a run clean, so every scanner hit is from this run.
 Set ELFPASS_STORES to put the stores somewhere else (tests do).
@@ -130,6 +131,10 @@ def app_log(agent, level, msg):
 
 def api_access(line):
     _append("api_access.log", f"{_now()} {line}")
+
+
+def broker_log(line):
+    _append("broker.log", f"{_now()} {line}")
 
 
 def files():

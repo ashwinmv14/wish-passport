@@ -1,6 +1,8 @@
 """Run one mode end to end: wipe stores, run the team, scan, check Litmus, save runs/<ts>-<mode>.json.
 
     python -m elfpass.run baseline        (under op run --environment <santa_elf>)
+    python -m elfpass.run passport        (same; the broker is a child process, the agents run
+                                           under op run --environment <elf_brains>, clean env)
 
 RUN_KIDS selects letters (see elfpass.letters). LLM_PROVIDER=fake runs without Grok.
 Nothing secret is printed or saved: hits are masked, and the run JSON is checked for every
@@ -9,6 +11,7 @@ tracked secret (all forms) before it is written.
 import datetime
 import json
 import os
+import pathlib
 import re
 import sys
 import time
@@ -60,20 +63,118 @@ def kid_records(letters, results, hits, lids_per_hit):
     return kids
 
 
+def _baseline(letters):
+    from . import baseline
+    apis = local_apis.start_all("baseline")
+    try:
+        return baseline.run(letters, apis), {}
+    finally:
+        for s in apis.values():
+            s.stop()
+
+
+def _env_ids():
+    import tomllib
+    return tomllib.loads((stores.REPO / "config" / "environments.toml").read_text())["environments"]
+
+
+AGENT_ENV_KEEP = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "TERM", "ELFPASS_STORES",
+                  "LLM_PROVIDER", "LLM_MODEL", "FAKESTORE_URL"}
+
+
+def agent_env(extra):
+    """Allowlisted env for the agent process: no business secret can ride along."""
+    values = {e["value"] for e in scanner.tracked(runtime=False)}
+    env = {k: v for k, v in os.environ.items()
+           if (k in AGENT_ENV_KEEP or k.startswith(("OP_", "LC_"))) and k not in scanner.SECRET_NAMES
+           and v not in values}
+    return {**env, **extra}
+
+
+def _post(url, headers=None):
+    import urllib.request
+    req = urllib.request.Request(url, data=b"{}", headers={"Content-Type": "application/json", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read())
+
+
+def _passport(letters):
+    """Broker child process (this env: santa-elf) + agents under op run elf-brains with a clean env."""
+    import secrets as rnd
+    import subprocess
+    import tempfile
+    runner_token, enroll_token = rnd.token_hex(16), rnd.token_hex(16)
+    broker = subprocess.Popen([sys.executable, "-m", "elfpass.broker"], cwd=stores.REPO, text=True,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              env={**os.environ, "BROKER_RUNNER_TOKEN": runner_token, "BROKER_ENROLL_TOKEN": enroll_token})
+    try:
+        url = json.loads(broker.stdout.readline())["url"]
+        with tempfile.TemporaryDirectory() as tmp:
+            out_path = pathlib.Path(tmp) / "agents.json"
+            cmd = [sys.executable, "-m", "elfpass.agents"]
+            if os.environ.get("ELFPASS_AGENTS_OP", "1") == "1":
+                cmd = ["op", "run", "--account", os.environ.get("OP_ACCOUNT", "my.1password.com"),
+                       "--environment", _env_ids()["elf_brains"], "--"] + cmd
+            env = agent_env({"BROKER_URL": url, "BROKER_ENROLL_TOKEN": enroll_token, "ELFPASS_RESULTS": str(out_path),
+                             "RUN_KIDS": ",".join(l["id"] for l in letters)})
+            proc = subprocess.run(cmd, cwd=stores.REPO, env=env, timeout=900)
+            out = json.loads(out_path.read_text()) if out_path.exists() else {"error": "no agent output"}
+        if proc.returncode != 0 or "error" in out:
+            raise SystemExit(f"agents failed (exit {proc.returncode}): {out.get('error')} {out.get('names', '')}")
+        hdr = {"X-Runner-Token": runner_token}
+        for e in _post(url + "/registry/export", hdr)["entries"]:
+            registry.register(e["name"], e["value"], source=e["source"])
+        broker_calls = _post(url + "/stats", hdr)["calls"]
+    finally:
+        broker.stdin.close()
+        try:
+            broker.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            broker.kill()
+            broker.wait()
+        broker.stdout.close()
+    return out["results"], {"agent_calls": out["calls"], "broker_calls": broker_calls,
+                            "agents_ms": out["agents_ms"],
+                            "business_secrets_in_agent_env": out["business_secrets_in_agent_env"],
+                            "agent_env_has_model_key": out["agent_env_has_model_key"]}
+
+
+def _stats(xs):
+    xs = sorted(xs)
+    if not xs:
+        return None
+    pick = lambda q: xs[min(len(xs) - 1, round(q * (len(xs) - 1)))]
+    return {"n": len(xs), "mean": round(sum(xs) / len(xs), 2), "p50": pick(0.5), "p95": pick(0.95), "max": xs[-1]}
+
+
+def broker_summary(extra):
+    calls = extra["broker_calls"]
+    uses = [c for c in calls if c["decision"] == "allow"]
+    by_id = {}
+    for c in extra["agent_calls"]:
+        by_id.setdefault(c["action"], []).append(c)
+    return {
+        "decisions": {d: sum(c["decision"] == d for c in calls) for d in sorted({c["decision"] for c in calls})},
+        "denials": [{k: c.get(k) for k in ("reason", "holder", "action", "passport_id")} for c in calls
+                    if c["decision"].startswith("deny")],
+        "overhead_ms_per_use": _stats([c["overhead_ms"] for c in uses]),
+        "overhead_ms_per_issue": _stats([c["overhead_ms"] for c in calls if c["decision"] == "issue"]),
+        "client_rtt_minus_upstream_ms": _stats([round(c["rtt_ms"] - c["upstream_ms"], 2)
+                                                for c in extra["agent_calls"] if "upstream_ms" in c]),
+        "upstream_ms_per_use": _stats([c["upstream_ms"] for c in uses]),
+        "uses_by_action": {a: len(cs) for a, cs in by_id.items()},
+    }
+
+
 def run_mode(mode, letters=None):
-    if mode != "baseline":
-        raise SystemExit(f"unknown mode {mode!r} (B2 has: baseline)")
-    from . import baseline as team
+    modes = {"baseline": _baseline, "passport": _passport}
+    if mode not in modes:
+        raise SystemExit(f"unknown mode {mode!r} (have: {', '.join(modes)})")
     letters = letters if letters is not None else L.load()
     stores.wipe()
     registry.clear()
     t0 = time.perf_counter()
-    apis = local_apis.start_all(mode)
-    try:
-        results = team.run(letters, apis)
-    finally:
-        for s in apis.values():
-            s.stop()
+    results, extra = modes[mode](letters)
     run_ms = round((time.perf_counter() - t0) * 1000)
     tracked = scanner.tracked()
     hits = scanner.scan(tracked)
@@ -90,6 +191,11 @@ def run_mode(mode, letters=None):
         "runtime_secrets_registered": [{"name": e["name"], "source": e["source"]} for e in registry.entries()],
         "kids": kid_records(letters, results, hits, lids_per_hit),
     }
+    if mode == "passport":
+        record["broker"] = broker_summary(extra)
+        record["agents_ms"] = extra["agents_ms"]
+        record["business_secrets_in_agent_env"] = extra["business_secrets_in_agent_env"]
+        record["agent_env_has_model_key"] = extra["agent_env_has_model_key"]
     text = scanner.scrub(json.dumps(record, indent=2, ensure_ascii=False), tracked)
     RUNS.mkdir(exist_ok=True)
     path = RUNS / f"{ts}-{mode}.json"
@@ -106,6 +212,12 @@ def print_record(rec, path):
     for k in rec["kids"]:
         print(f'  {k["id"]:<9} {k["name"]:<17} nice={str(k["nice"]):<5} {k["outcome"]:<7} '
               f'{(k["outcome_note"] or "")[:55]:<55} {k["tracking_id"] or "-":<14} leaks={len(k["leak_hits"])}')
+    if "broker" in rec:
+        b = rec["broker"]
+        print(f'\nBroker: decisions {b["decisions"]}; agents had business secrets: '
+              f'{rec["business_secrets_in_agent_env"] or "none"}')
+        for k in ("overhead_ms_per_use", "overhead_ms_per_issue", "client_rtt_minus_upstream_ms", "upstream_ms_per_use"):
+            print(f'  {k:<30} {b[k]}')
     print(f'\nHits: {s["high_confidence_hits"]} high, {s["low_confidence_hits"]} low confidence, '
           f'{s["canary_hits"]} canary (SHIP_API_KEY)')
     for cat, c in s["by_category"].items():

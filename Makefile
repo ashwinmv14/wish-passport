@@ -3,7 +3,7 @@ OP_ACCOUNT ?= my.1password.com
 SANTA_ELF := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['santa_elf'])")
 ELF_BRAINS := $(shell python3 -c "import tomllib;print(tomllib.load(open('config/environments.toml','rb'))['environments']['elf_brains'])")
 
-.PHONY: setup test scan apis baseline
+.PHONY: setup test scan apis baseline passport
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
@@ -14,6 +14,11 @@ test:
 # Baseline mode: the whole team runs under the santa-elf Environment. RUN_KIDS=3 for a quick run.
 baseline:
 	op run --account $(OP_ACCOUNT) --environment $(SANTA_ELF) -- $(PY) -m elfpass.run baseline
+
+# Passport mode: this harness + the broker run under santa-elf; the agents are started by the
+# harness under op run --environment elf_brains with an allowlisted env (XAI key only).
+passport:
+	op run --account $(OP_ACCOUNT) --environment $(SANTA_ELF) -- $(PY) -m elfpass.run passport
 
 # Scan stores/ for secrets; needs the values in the environment.
 scan:
