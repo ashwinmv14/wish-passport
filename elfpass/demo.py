@@ -44,10 +44,10 @@ def main():
     ]
     held = rec.get("passports_by_holder") or {}
     names = sorted({v for a in broker.POLICY.values() for v in a["var"]})
-    parts = [f"{a} -> {', '.join(ids) if ids else 'no passport (gift titles only)' if 'grinch' in a else 'none'}"
-             for a, ids in held.items()]
-    print("\nWho holds what: chief-of-staff -> its signing key only; " + "; ".join(parts) +
-          f" | broker -> {len(names)} business secrets ({', '.join(names)})")
+    plural = lambda n: f"{n} passport{'' if n == 1 else 's'}"
+    parts = [f"{a} \u2192 {plural(len(ids)) if ids else '0 passports'}" for a, ids in held.items()]
+    print("\nWho holds what: chief-of-staff \u2192 signing key; " + "; ".join(parts) +
+          f"; broker \u2192 {len(names)} business secrets")
     w = max(len(r[0]) for r in rows)
     print("\n" + "-" * (w + 40))
     for k, v in rows:
