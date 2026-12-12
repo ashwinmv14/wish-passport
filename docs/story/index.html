@@ -283,10 +283,10 @@ function vanish(tl, o, at, dur = .4) {
   tl.call(() => setVis(o, false), null, at + dur);
 }
 function fly(tl, o, to, at, dur = 1.4, arc = 2.2) {
-  const from = V(0, 0, 0); const p = { t: 0 };
+  const from = V(0, 0, 0), dst = V(0, 0, 0); const p = { t: 0 };
   tl.to(p, { t: 1, duration: dur, ease: 'sine.inOut', immediateRender: false,
-    onStart() { from.copy(o.position); },
-    onUpdate() { o.position.lerpVectors(from, to, p.t); o.position.y += Math.sin(Math.PI * p.t) * arc; } }, at);
+    onStart() { from.copy(o.position); dst.copy(typeof to === 'function' ? to() : to); },
+    onUpdate() { o.position.lerpVectors(from, dst, p.t); o.position.y += Math.sin(Math.PI * p.t) * arc; } }, at);
 }
 function walk(tl, o, x, z, at, dur = 2) { tl.to(o.position, { x, z, duration: dur, ease: 'sine.inOut' }, at); }
 function sparkle(tl, at, pos, col = 0xe0c3ff) {
@@ -430,28 +430,27 @@ const scenes = [
     } },
   { id: 'S3d', cap: 'The Grinch tries 3 tricks.', sub: 'Then Santa revokes a passport, live.', dur: 22,
     play(tl) {
-      const at = V(-3.5, 0, -2.4), win = V(-7.5, 1.5, -4.1), st = V(-7.5, 2.4, -3.4);
+      const win = V(-7.5, 1.5, -4.1), st = V(-7.5, 2.4, -3.4);
       let n = 0; const render = () => setCounter(`<span class="dim">Grinch tricks that worked:</span> <span class="good">0/${n}</span>`);
       const ep = elves.map((e) => { const p = item('pass', 'passport', 'sec gold', hand(e)); appear(tl, p, 0); return p; });
-      walk(tl, grinch, 7, -2.2, .2, 1.2); walk(tl, grinch, at.x, at.z, 1.4, 2.2);
-      const tricks = [['wrong-scope passport', `${G.G2.code} · wrong scope`, G.G2.msg],
-                      ['forged passport', `${G.G5.code} · forged`, 'signature invalid'],
-                      ['stolen passport', `${G.G6.code} · stolen`, G.G6.msg]];
-      tricks.forEach(([txt, head, msg], i) => {
-        const t = 3.8 + i * 3.1; const p = item('pass', txt, 'sec', hand(grinch));
+      bubble(tl, .8, grinch, '😈 “let me in!”', 4.0, 2.2);
+      const tricks = [['wrong-scope passport', `${G.G2.code} · wrong scope`],
+                      ['forged passport', `${G.G5.code} · forged signature`],
+                      ['stolen passport', `${G.G6.code} · not signed by its holder`]];
+      tricks.forEach(([txt, head], i) => {
+        const t = 3.0 + i * 3.3; const p = item('pass', txt, 'sec', hand(grinch));
         p.gem.material = glow(0xff6b6b, .7); appear(tl, p, t);
-        fly(tl, p, win, t + .3, .9, 1.2);
-        stamp(tl, t + 1.2, st, `DENIED<small>${head}: ${msg}</small>`, false, 1.7);
-        tl.call(() => { n = i + 1; render(); }, null, t + 1.3);
-        fly(tl, p, hand(grinch), t + 1.3, .8, 1); vanish(tl, p, t + 2.3);
+        fly(tl, p, win, t + .5, 1.4, 3.2);
+        stamp(tl, t + 1.9, st, `DENIED<small>${head}</small>`, false, 1.6);
+        tl.call(() => { n = i + 1; render(); }, null, t + 2.0);
+        vanish(tl, p, t + 2.2);
       });
-      walk(tl, grinch, grinch.home.x, grinch.home.z, 13.2, 2);
       // the Sleigh Elf's passport works ... then Santa revokes it
       const sp = ep[2]; const btn = new THREE.Group(); btn.position.set(-7.6, 0, 3.2); fx.add(btn);
       btn.add(mesh(new THREE.CylinderGeometry(.35, .45, .9, 10), 0x55606e, 0, .45, 0));
       const cap2 = mesh(new THREE.CylinderGeometry(.32, .32, .22, 14), glow(0xff3344, .9), 0, 1.0, 0); btn.add(cap2);
       btn.add(label('REVOKE', 'lbl red', [0, 1.7, 0])); setVis(btn, false);
-      fly(tl, sp, win, 13.6, 1.3, 2.4); stamp(tl, 14.9, st, '✓ 200<small>Sleigh Elf: allowed</small>', true, 1.4); fly(tl, sp, hand(elves[2]), 15.1, 1.2, 2.4);
+      fly(tl, sp, win, 13.6, 1.3, 2.4); stamp(tl, 14.9, st, '✓ 200<small>Sleigh Elf: allowed</small>', true, 1.4); fly(tl, sp, () => hand(elves[2]), 15.1, 1.2, 2.4);
       appear(tl, btn, 15.6); bubble(tl, 16.0, santa, '🎅 revoke Sleigh Elf’s passport', 4.3, 2.6);
       tl.to(cap2.position, { y: .86, duration: .15, yoyo: true, repeat: 1 }, 17.2);
       tl.call(() => { sp.gem.material = M(0x8892a0); sp.lab.inner.className = 'sec grey'; sp.lab.inner.innerHTML = '🎫 passport · revoked'; }, null, 17.5);
