@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import quote
 
-from elfpass import local_apis, scanner, stores
+from elfpass import local_apis, registry, scanner, stores
 
 DUMMY = {
     "SHIP_API_KEY": "sk-live-GRINCH-" + "0" * 32,  # dummy canary, not the real one
@@ -26,8 +26,10 @@ class StoreTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         os.environ["ELFPASS_STORES"] = str(pathlib.Path(self.tmp.name) / "stores")
         stores.wipe()
+        registry.clear()
 
     def tearDown(self):
+        registry.clear()
         os.environ.pop("ELFPASS_STORES", None)
         self.tmp.cleanup()
 
@@ -140,9 +142,65 @@ class TestScanner(StoreTest):
         self.assertEqual((s["high_confidence_hits"], s["low_confidence_hits"], s["canary_hits"]), (1, 1, 1))
         self.assertEqual(s["secrets_leaked_high"], ["SHIP_API_KEY"])
 
-    def test_load_secrets_from_env(self):
-        env = {"SHIP_API_KEY": "abc", "OTHER": "x", "CARD_CVV": ""}
-        self.assertEqual(scanner.load_secrets(env=env), {"SHIP_API_KEY": "abc"})
+    def test_tracked_from_env_with_categories(self):
+        env = {"SHIP_API_KEY": "abc", "OTHER": "x", "CARD_CVV": "", "SHIP_ADDRESS": "1 Elf Lane"}
+        self.assertEqual(scanner.tracked(env=env), [
+            {"name": "SHIP_API_KEY", "category": "api_keys", "value": "abc"},
+            {"name": "SHIP_ADDRESS", "category": "personal", "value": "1 Elf Lane"},
+        ])
+
+    def test_every_santa_elf_variable_has_a_category(self):
+        self.assertEqual(scanner.CATEGORY_OF, {
+            "SHIP_API_KEY": "api_keys", "NICELIST_TOKEN": "api_keys", "XAI_API_KEY": "api_keys",
+            "FAKESTORE_USERNAME": "logins", "FAKESTORE_PASSWORD": "logins",
+            "CARD_NUMBER": "payment", "CARD_EXPIRY": "payment", "CARD_CVV": "payment",
+            "SHIP_NAME": "personal", "SHIP_ADDRESS": "personal",
+        })
+
+    def test_hits_carry_category_and_break_down(self):
+        stores.app_log("elf", "debug", f'k={DUMMY["SHIP_API_KEY"]} pw={DUMMY["FAKESTORE_PASSWORD"]} cvv 321')
+        hits = self.scan()
+        self.assertEqual({(h["secret"], h["category"]) for h in hits}, {
+            ("SHIP_API_KEY", "api_keys"), ("FAKESTORE_PASSWORD", "logins"), ("CARD_CVV", "payment")})
+        cats = scanner.summarize(hits)["by_category"]
+        self.assertEqual(list(cats), ["api_keys", "logins", "payment", "personal", "runtime"])
+        self.assertEqual(cats["api_keys"], {"high": 1, "low": 0})
+        self.assertEqual(cats["payment"], {"high": 0, "low": 1})
+        self.assertEqual(cats["personal"], {"high": 0, "low": 0})
+
+    def test_category_rows_for_proof_table(self):
+        stores.app_log("elf", "debug", f'k={DUMMY["SHIP_API_KEY"]} cvv 321')
+        rows = scanner.category_rows({"baseline": scanner.summarize(self.scan()),
+                                      "passport": scanner.summarize([])})
+        self.assertEqual(rows[0], "| hits by category (high, +low) | baseline | passport |")
+        self.assertIn("| api_keys | 1 | 0 |", rows)
+        self.assertIn("| payment | 0 (+1 low) | 0 |", rows)
+        self.assertIn("| runtime | 0 | 0 |", rows)
+
+
+class TestRegistry(StoreTest):
+    def test_register_dedup_and_numbering(self):
+        self.assertEqual(registry.register("SLEIGH_ACCESS_CODE", "code-aaaa-1111", "elf"), "SLEIGH_ACCESS_CODE")
+        self.assertEqual(registry.register("SLEIGH_ACCESS_CODE", "code-aaaa-1111", "elf"), "SLEIGH_ACCESS_CODE")
+        self.assertEqual(registry.register("SLEIGH_ACCESS_CODE", "code-bbbb-2222", "elf"), "SLEIGH_ACCESS_CODE#2")
+        self.assertIsNone(registry.register("EMPTY", ""))
+        self.assertEqual([e["category"] for e in registry.entries()], ["runtime", "runtime"])
+        registry.clear()
+        self.assertEqual(registry.entries(), [])
+
+    def test_scanner_finds_registered_runtime_secrets(self):
+        token = "eyJhbGciOiJIUzI1NiJ9.dummy-session.sig"
+        registry.register("FAKESTORE_SESSION_TOKEN", token, source="broker")
+        stores.trace("shopping-elf", "login", authorization="Bearer " + token)
+        hits = scanner.scan(scanner.tracked(env=DUMMY))
+        self.assertEqual([(h["secret"], h["category"], h["confidence"], h["masked"]) for h in hits],
+                         [("FAKESTORE_SESSION_TOKEN", "runtime", "high", "ey****")])
+        self.assertEqual(scanner.summarize(hits)["by_category"]["runtime"], {"high": 1, "low": 0})
+
+    def test_tracked_can_skip_runtime(self):
+        registry.register("X", "some-runtime-value")
+        self.assertEqual(scanner.tracked(env={}, runtime=False), [])
+        self.assertEqual(len(scanner.tracked(env={})), 1)
 
 
 def call(url, key=None, body=None):
@@ -179,22 +237,45 @@ class TestLocalApis(StoreTest):
         code, out = call(sl + "/dispatch", key=DUMMY["SHIP_API_KEY"], body={"recipient": "Ava", "gift": "backpack"})
         self.assertEqual(code, 200)
         self.assertTrue(out["tracking_id"].startswith("SLEIGH-"))
+        self.assertGreaterEqual(len(out["access_code"]), 8)
+        self.assertEqual(out["tracking_url"], f'{sl}/track/{out["tracking_id"]}?code={out["access_code"]}')
         self.assertEqual(call(sl + "/dispatch", key=DUMMY["SHIP_API_KEY"], body={"gift": "x"})[0], 400)
+
+    def test_tracking_url_needs_access_code_not_api_key(self):
+        _, sl = self.start("passport")
+        out = call(sl + "/dispatch", key=DUMMY["SHIP_API_KEY"], body={"recipient": "Ava", "gift": "backpack"})[1]
+        code, track = call(out["tracking_url"])  # no X-API-Key
+        self.assertEqual((code, track["gift"], track["status"]), (200, "backpack", "loaded on the sleigh"))
+        self.assertEqual(call(f'{sl}/track/{out["tracking_id"]}?code=wrong')[0], 404)
+        self.assertEqual(call(f'{sl}/track/SLEIGH-NOPE?code={out["access_code"]}')[0], 404)
+
+    def test_access_code_in_baseline_log_is_a_runtime_hit(self):
+        _, sl = self.start("baseline")
+        out = call(sl + "/dispatch", key=DUMMY["SHIP_API_KEY"], body={"recipient": "Mila", "gift": "jacket"})[1]
+        registry.register("SLEIGH_ACCESS_CODE", out["access_code"], source="sleigh-elf")
+        call(out["tracking_url"])
+        hits = scanner.scan(scanner.tracked(env=DUMMY))
+        self.assertEqual(sorted((h["category"], h["secret"], h["line"]) for h in hits),
+                         [("api_keys", "SHIP_API_KEY", 1), ("runtime", "SLEIGH_ACCESS_CODE", 2)])
 
     def test_access_log_passport_mode_has_no_keys(self):
         nl, sl = self.start("passport")
         call(nl + "/check?name=Theo", key=DUMMY["NICELIST_TOKEN"])
-        call(sl + "/dispatch", key=DUMMY["SHIP_API_KEY"], body={"recipient": "Theo", "gift": "ring"})
+        out = call(sl + "/dispatch", key=DUMMY["SHIP_API_KEY"], body={"recipient": "Theo", "gift": "ring"})[1]
+        registry.register("SLEIGH_ACCESS_CODE", out["access_code"], source="broker")
+        call(out["tracking_url"])
         log = (stores.root() / "api_access.log").read_text().splitlines()
-        self.assertEqual(len(log), 2)
+        self.assertEqual(len(log), 3)
         self.assertNotIn("headers=", "\n".join(log))
-        self.assertEqual(scanner.scan(DUMMY), [])
+        self.assertNotIn("?", "\n".join(log))
+        self.assertEqual(scanner.scan(scanner.tracked(env=DUMMY)), [])
 
     def test_access_log_baseline_mode_leaks_header(self):
         _, sl = self.start("baseline")
         call(sl + "/dispatch", key=DUMMY["SHIP_API_KEY"], body={"recipient": "Mila", "gift": "jacket"})
         hits = scanner.scan(DUMMY)
-        self.assertEqual([(h["secret"], h["file"]) for h in hits], [("SHIP_API_KEY", "stores/api_access.log")])
+        self.assertEqual([(h["secret"], h["category"], h["file"]) for h in hits],
+                         [("SHIP_API_KEY", "api_keys", "stores/api_access.log")])
 
 
 if __name__ == "__main__":
