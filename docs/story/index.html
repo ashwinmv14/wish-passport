@@ -580,13 +580,15 @@ const scenes = [
 ];
 
 // ---------- scene runner ----------
-const section = (s) => (['ARCH', 'PROOFHOW'].includes(s.id) ? s.id : s.id.slice(0, 2));
+// which narration section a scene belongs to (S3 narrates the passport scenes S3c + S3d; S3a/S3b/S3e run silent)
+const SECTION = { S1: 'S1', S2: 'S2', S3c: 'S3', S3d: 'S3', ARCH: 'ARCH', PROOFHOW: 'PROOFHOW', S5: 'S5', S6: 'S6' };
+const section = (s) => SECTION[s.id] || null;
 let idx = 0, tl = null, camTl = null, auto = Q.get('autoplay') === '1', autoCall = null;
 const durations = D.durations || {};
 function durOf(s) {
   if (durations[s.id]) return durations[s.id];
-  const sec = section(s), group = scenes.filter((x) => section(x) === sec);
-  if (durations[sec]) return durations[sec] / group.length;
+  const sec = section(s), group = scenes.filter((x) => sec && section(x) === sec);
+  if (sec && durations[sec]) return durations[sec] * s.dur / group.reduce((a, x) => a + x.dur, 0);
   return s.dur;
 }
 function reset() {
@@ -626,7 +628,8 @@ function go(i, seekEnd = false) {
 }
 let audio = null;
 function playAudio(s) {
-  const sec = section(s); const first = scenes.find((x) => section(x) === sec);
+  const sec = section(s); if (!sec) return;
+  const first = scenes.find((x) => section(x) === sec);
   if (first !== s) return;
   if (audio) audio.pause();
   audio = new Audio(`../voice/${sec}.mp3`); audio.play().catch(() => {});
