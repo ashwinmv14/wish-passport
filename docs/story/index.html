@@ -17,6 +17,8 @@
     font-size: 34px; font-weight: 700; background: #0a1729e6; border: 2px solid #3a5a80; border-radius: 16px;
     padding: 12px 30px; white-space: nowrap; box-shadow: 0 8px 30px #0008; }
   #counter .bad { color: #ff8f8f; } #counter .good { color: #7ff0b0; } #counter .dim { color: #9fb3cc; }
+  #start { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #050c19b3; cursor: pointer; }
+  #start div { font: 800 56px Georgia, serif; color: #ffd86b; padding: 24px 54px; border: 3px solid #ffd86b; border-radius: 24px; background: #0c1d36ee; }
   #hint { position: fixed; bottom: 10px; right: 16px; font-size: 14px; color: #7f9bbd; z-index: 5; }
   .clean #hint { display: none; }
   /* CSS2D labels: outer element is positioned by three.js, inner carries the look */
@@ -92,7 +94,7 @@
 <div id="caption"><div class="main"></div><div class="sub"></div></div>
 <div id="counter"></div>
 <div id="cards"></div>
-<div id="hint">← → scenes · A autoplay · <span id="sid"></span></div>
+<div id="hint">← → scenes · ?autoplay=1 for narrated run · <span id="sid"></span></div>
 <script type="module">
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -583,7 +585,7 @@ const scenes = [
 // which narration section a scene belongs to (S3 narrates the passport scenes S3c + S3d; S3a/S3b/S3e run silent)
 const SECTION = { S1: 'S1', S2: 'S2', S3c: 'S3', S3d: 'S3', ARCH: 'ARCH', PROOFHOW: 'PROOFHOW', S5: 'S5', S6: 'S6' };
 const section = (s) => SECTION[s.id] || null;
-let idx = 0, tl = null, camTl = null, auto = Q.get('autoplay') === '1', autoCall = null;
+let idx = 0, tl = null, camTl = null;
 const durations = D.durations || {};
 function durOf(s) {
   if (durations[s.id]) return durations[s.id];
@@ -601,9 +603,9 @@ function reset() {
   cards.style.display = 'none'; cards.innerHTML = ''; setCounter('');
   document.body.classList.remove('nolabels');
 }
-function go(i, seekEnd = false) {
+function go(i, seekEnd = false, total = null) {
   idx = Math.max(0, Math.min(scenes.length - 1, i)); const s = scenes[idx];
-  if (tl) tl.kill(); if (camTl) camTl.kill(); if (autoCall) autoCall.kill();
+  if (tl) tl.kill(); if (camTl) camTl.kill();
   reset();
   extras.forEach((o) => setVis(o, false));
   (s.hide || []).forEach((o) => setVis(o, false));
@@ -618,27 +620,78 @@ function go(i, seekEnd = false) {
        .to(camTarget, { x: c.t[0], y: c.t[1], z: c.t[2], duration: 3, ease: 'sine.inOut' }, 0)
        .to(dim.material, { opacity: s.dimTo || 0, duration: 1 }, 0);
   tl = gsap.timeline(); s.play(tl);
-  const total = durOf(s);
+  total = total || durOf(s);
   if (tl.duration() > total || s.fit) tl.timeScale(tl.duration() / total);
   if (seekEnd) { camTl.progress(1); tl.progress(1, false); }
-  if (auto) {
-    playAudio(s);
-    autoCall = gsap.delayedCall(total + .3, () => { if (idx < scenes.length - 1) go(idx + 1); });
+}
+
+// ---------- audio-driven autoplay ----------
+// ONE <audio> element plays docs/voice/full_narration.mp3, started once from the Click-to-start overlay.
+// Schedule from durations.json: each section starts at the cumulative sum of the earlier sections and is
+// split across its scenes. Silent scenes (S3a, S3b, S3e) are slots where the audio PAUSES; it resumes
+// when that scene's own timeline completes. Scene changes inside the
+// narration are driven only by audio.currentTime (checked every frame and on 'timeupdate').
+const ORDER = ['S1', 'S2', 'S3', 'ARCH', 'PROOFHOW', 'S5', 'S6'];
+const SEC_SCENES = { S1: ['S1'], S2: ['S2'], S3: ['S3c', 'S3d'], ARCH: ['ARCH'], PROOFHOW: ['PROOFHOW'], S5: ['S5'], S6: ['S6'] };
+const SILENT_BEFORE = { S3: ['S3a', 'S3b'], PROOFHOW: ['S3e'] };
+const SILENT_S = { S3a: 16, S3b: 16, S3e: 12 };
+const sceneAt = (id) => scenes.findIndex((x) => x.id === id);
+const plan = [];
+{
+  let t = 0;
+  for (const sec of ORDER) {
+    (SILENT_BEFORE[sec] || []).forEach((id) => plan.push({ id, silent: true, at: t, len: SILENT_S[id] }));
+    const ids = SEC_SCENES[sec], d = durations[sec] || ids.reduce((a, id) => a + scenes[sceneAt(id)].dur, 0);
+    const w = ids.reduce((a, id) => a + scenes[sceneAt(id)].dur, 0);
+    let off = 0;
+    ids.forEach((id) => { const len = d * scenes[sceneAt(id)].dur / w; plan.push({ id, sec, at: t + off, len }); off += len; });
+    t += d;
   }
 }
-let audio = null;
-function playAudio(s) {
-  const sec = section(s); if (!sec) return;
-  const first = scenes.find((x) => section(x) === sec);
-  if (first !== s) return;
-  if (audio) audio.pause();
-  audio = new Audio(`../voice/${sec}.mp3`); audio.play().catch(() => {});
+const audioEl = document.createElement('audio');
+audioEl.preload = 'auto'; audioEl.src = '../voice/full_narration.mp3'; document.body.appendChild(audioEl);
+let runId = 0, started = false, pos = -1;
+const T0 = performance.now();
+const log = (m) => console.log(`[seq] wall=${((performance.now() - T0) / 1000).toFixed(2)} audio=${audioEl.currentTime.toFixed(2)} ${m}`);
+function enter(k, my) {
+  if (my !== runId) return;
+  pos = k; const e = plan[k];
+  if (!e) { log('DONE'); return; }
+  go(sceneAt(e.id), false, e.len);
+  if (e.silent) {
+    audioEl.pause();
+    if (tl.duration() < e.len) tl.to({}, { duration: e.len - tl.duration() });
+    log(`scene ${e.id} START (silent slot ${e.len} s, audio paused)`);
+    tl.eventCallback('onComplete', () => {
+      if (my !== runId) return;
+      const n = plan[k + 1];
+      if (n && !n.silent) { enter(k + 1, my); audioEl.play(); }  // paused audio keeps its position; no seek
+      else enter(k + 1, my);
+    });
+  } else {
+    log(`scene ${e.id} START (section ${e.sec}, scheduled at audio ${e.at.toFixed(2)} s)`);
+  }
 }
+function tick() {  // audio.currentTime -> scene changes
+  if (!started || pos < 0 || audioEl.paused) return;
+  const n = plan[pos + 1];
+  if (n && audioEl.currentTime >= n.at) enter(pos + 1, runId);
+}
+audioEl.addEventListener('timeupdate', tick);
+audioEl.addEventListener('ended', () => { if (started && pos >= 0) log(`audio ENDED (scene ${plan[pos].id})`); });
+function stopSeq() { runId++; audioEl.pause(); started = false; pos = -1; }
+function startOnce() {
+  if (started) return; started = true;
+  document.getElementById('start')?.remove();
+  const my = ++runId;
+  log('start'); enter(0, my); audioEl.play().catch((err) => log('play() refused: ' + err.message));
+}
+window.__startStory = startOnce;
 addEventListener('keydown', (e) => {
-  if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) go(idx + 1);
-  else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) go(idx - 1);
-  else if (e.key === 'Home') go(0);
-  else if (e.key === 'a' || e.key === 'A' || e.key === ' ') { auto = !auto; go(idx); }
+  const manual = (i) => { if (started) stopSeq(); go(i); };
+  if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) manual(idx + 1);
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) manual(idx - 1);
+  else if (e.key === 'Home') manual(0);
 });
 
 // ---------- loop ----------
@@ -651,6 +704,7 @@ function frame() {
   }
   snowGeo.attributes.position.needsUpdate = true;
   bobbers.forEach(({ b, ph }) => { b.position.y = Math.abs(Math.sin(t * 2 + ph)) * .06; });
+  tick();
   camera.lookAt(camTarget);
   renderer.render(scene, camera); css.render(scene, camera);
   requestAnimationFrame(frame);
@@ -660,9 +714,14 @@ function setCam(c) { camera.position.set(...c.p); camTarget.set(...c.t); camera.
 frame();
 const start = Math.max(0, scenes.findIndex((s) => s.id === Q.get('scene')));
 go(start, Q.get('end') === '1');
+if (Q.get('autoplay') === '1') {
+  tl.pause(); camTl.progress(1);
+  const ov = document.createElement('div'); ov.id = 'start';
+  ov.innerHTML = '<div>▶ Click to start</div>';
+  ov.addEventListener('click', startOnce, { once: true });
+  document.body.appendChild(ov);
+}
 window.__story = { go, scenes, ready: true };
-// optional: newer durations from the voice step (works when served over http)
-fetch('../voice/durations.json').then((r) => r.ok ? r.json() : null).then((d) => { if (d) Object.assign(durations, d); }).catch(() => {});
 </script>
 </body>
 </html>
